@@ -27,13 +27,13 @@ The goal is to minimize resolutions and return to normal dependency resolution w
 
 ### 2. Update Axinom Mosaic packages first
 
-Before scanning, update all `@axinom/mosaic-*` dependencies to the latest released versions. This is the primary way to get upstream fixes from Mosaic:
+Before scanning, update all `@axinom/mosaic-*` dependencies to the currently available pre-release versions. This is the primary way to get upstream fixes from Mosaic:
 
 ```bash
-yarn util:update-mosaic-packages latest
+yarn util:update-mosaic-packages
 ```
 
-This script updates all `@axinom/mosaic-*` packages across all workspaces and regenerates `yarn.lock`.
+This script updates all `@axinom/mosaic-*` packages across all workspaces to the `prerelease` dist-tag (the default) and regenerates `yarn.lock`. Do **not** pass `latest`: moving to `latest` is done by SE when a service is actually released, and `latest` is usually older than the pre-releases `dev` already uses, so it would downgrade them.
 
 ### 3. Fetch open Dependabot alerts
 

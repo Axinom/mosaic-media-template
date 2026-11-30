@@ -2,7 +2,6 @@
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import * as semver from 'semver';
 
 interface YarnWorkspace {
   location: string;
@@ -97,19 +96,10 @@ function updateMosaicDeps(
   for (const packageName of mosaicDependencies) {
     const distTags = getPackageDistTags(packageName);
     const currentVersion = depsObject[packageName];
-    // Never downgrade: a workspace may intentionally use a prerelease that is newer than
-    // `latest` (e.g. `0.63.0-rc.11` while `latest` is `0.62.0`). Keep that version instead.
-    const current = semver.validRange(currentVersion)
-      ? semver.minVersion(currentVersion)
-      : null;
-    const target =
-      current && semver.gt(current, distTags[tag])
-        ? current.version
-        : distTags[tag];
     // Mosaic libraries depend on each other with caret ranges. Using `^x.y.z-rc.n` instead of
     // `x.y.z-rc.n` resolves the workspaces to the same version as those libraries. Once `x.y.z`
     // is published, both resolve to `x.y.z` instead of one staying on `x.y.z-rc.n`.
-    const newVersion = `^${target}`;
+    const newVersion = `^${distTags[tag]}`;
     if (currentVersion !== newVersion) {
       console.log(` |  ${packageName}@${currentVersion} > ${newVersion}`);
       depsObject[packageName] = newVersion;
