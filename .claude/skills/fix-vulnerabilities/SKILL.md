@@ -1,6 +1,6 @@
 ---
 name: fix-vulnerabilities
-description: Scan for and fix vulnerable npm dependencies in this Yarn Berry monorepo by updating the yarn.lock file. Use when user asks to fix vulnerabilities, run security audit, or update vulnerable dependencies.
+description: Scan for and fix vulnerable npm dependencies in this Yarn Berry monorepo by updating the yarn.lock file, and keep the Docker Node base image current. Use when user asks to fix vulnerabilities, run security audit, or update vulnerable dependencies.
 allowed-tools: Bash(yarn:*), Bash(npm:*), Bash(grep:*), Bash(gh:*), Bash(python3:*), Read, Edit, Write, Glob, Grep, AskUserQuestion
 ---
 
@@ -136,6 +136,27 @@ If the parent has been updated, delete the parent's lockfile entry (or update it
 
 **When a package uses `npm:latest` as its version selector** (e.g., `"node-gyp@npm:latest"` in the lockfile), deleting that entry and running `yarn install` will resolve to whatever is currently "latest" on the registry. This is safe and often the right move when the latest version of that package has fixed its vulnerable transitive deps.
 
+### 6b. Update the Docker base image
+
+The root `Dockerfile` pins the Node base image to an exact tag (e.g. `node:22.23.5-alpine3.24`, in both `FROM` lines). Dependabot does not watch it: there is no `docker` ecosystem configured, so Node or Alpine security releases never show up as alerts. This step is the only thing that keeps the image current. Run it on every sweep.
+
+1. Find the current pin: `grep -n '^FROM node:' Dockerfile`.
+2. List the candidate tags for the same Node major and their publish dates:
+
+   ```bash
+   curl -s "https://hub.docker.com/v2/repositories/library/node/tags?page_size=100&name=<major>.&ordering=last_updated" \
+     | python3 -c "import json,sys; [print(r['name'], r['last_updated'][:10]) for r in json.load(sys.stdin)['results'] if '-alpine3.' in r['name']]"
+   ```
+
+   Pick the newest `<major>.x.y-alpine3.N` tag. Prefer keeping the current Alpine version (`alpine3.N`); a newer Alpine version is a bigger change (musl/OpenSSL), so only move to it if the current one is end-of-life or no longer gets new Node tags, and say so in the PR.
+3. **Apply the same 7-day age rule as for npm**: only take a tag that was published at least 7 days ago. If the newest tag is younger, keep the previous one and note in the report when it clears.
+4. Check whether the new Node release is a security release (`curl -s https://nodejs.org/dist/index.json`, the `security` field) and mention it in the PR either way.
+5. Update both `FROM` lines to the same tag, and check that no workflow under `.github/workflows` pins the old image too.
+6. Smoke-test the image: `docker pull <tag> && docker run --rm <tag> sh -c 'node -v; cat /etc/alpine-release'`.
+7. Keep the repo's documented Node minimum consistent: if a dependency now requires a newer Node (check `engines` of updated packages such as `node-gyp`), update `README.md` and the services' `engines.node` to match.
+
+PR CI does not build the service image (images are built by the nightly `build-service.yml` and the deploy workflows), so state in the PR that the image change was only smoke-tested.
+
 ### 7. Validate and verify
 
 ```bash
@@ -252,4 +273,5 @@ This documentation enables step 1 to check whether resolutions can be removed.
 - Manually dismiss Dependabot alerts for fixed vulnerabilities (Dependabot does this automatically)
 - Dismiss a Dependabot alert when the user chose **Defer** or **Wait for upstream** — only **Ignore** dismisses; the others keep the alert open
 - Reference Dependabot alert IDs (`#123`) in `RESOLUTIONS.md` — they're only meaningful with repo Dependabot access; use package name + CVE/GHSA + description instead
+- Switch the Docker base image to a floating tag (`node:22-alpine`, `node:lts`): it is pinned on purpose so each release's runtime is reproducible, and updated by step 6b
 - Delete lockfile entries by hardcoded line numbers — match the exact header string (an off-by-one merges adjacent entries and corrupts the lockfile)
