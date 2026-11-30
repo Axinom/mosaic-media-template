@@ -72,13 +72,13 @@
     "node-cache": "^5.1.2",
     "node-object-hash": "^2.3.1",
     "pg": "^8.11.0",
-    "pg-transactional-outbox": "^0.5.7",
+    "pg-transactional-outbox": "^0.6.7",
     "postgraphile": "4.13.0",
     "postgraphile-plugin-atomic-mutations": "^1.0.4",
     "postgraphile-plugin-connection-filter": "^2.3.0",
     "rascal": "^14.4.5",
     "url-join": "^4.0.1",
-    "uuid": "^8.3.2",
+    "uuid": "^14.0.1",
     "zapatos": "^3.6.0"
   },
   "devDependencies": {

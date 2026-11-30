@@ -66,13 +66,13 @@ not dismissed and not passively "waiting for upstream".
 
 ### uuid
 
-- **Vulnerability**: Missing buffer bounds check in `v3`/`v5`/`v6` when `buf` is provided (medium severity)
-- **Current versions**: 8.3.2, 9.0.1 (a patched 14.0.1 is also present for `^14.0.0` consumers)
+- **Vulnerability**: GHSA-w5hq-g745-h8pq — missing buffer bounds check in `v3`/`v5`/`v6` when `buf` is provided (medium severity)
+- **Current versions**: 8.3.2, only via `rascal@14.4.5`. The workspaces and the `@axinom/mosaic-*` libraries are on the patched `uuid@^14`.
 - **Patched in**: 11.1.1 (major version jump)
-- **Why deferred**: The bug only affects `v3`/`v5`/`v6` generation when an explicit output `buf` is passed; all consumers (`@axinom/mosaic-message-bus`, `@axinom/mosaic-service-common`, `@azure/core-http`, `rascal`, `pg-transactional-outbox`) pin `uuid@^8.3.2` / `^9.0.x` and use `v4` (random), which is unaffected. uuid <11 is also deprecated, so we do want to move off it — but reaching 11.x means coordinating upstream (`@axinom/mosaic-*` ranges) rather than passively waiting, so it is tracked as future work.
+- **Why deferred**: `rascal` requires `uuid@^8.3.2` in every 14.x release; only `rascal@22.0.0` (2026-11-17) drops uuid. `rascal@^14.0.1` is required by `@axinom/mosaic-message-bus` and `@axinom/mosaic-id-guard`, so moving off it means a Mosaic-side upgrade across eight rascal majors. The workspaces' own direct `rascal@^14.4.5` must follow whatever Mosaic uses. Exposure is nil: rascal only calls `uuid.v4()` (random), which the advisory does not affect, and no code here passes `buf`.
 - **Date**: 2026-06-09
-- **Last verified**: 2026-11-03
-- **Next step / done when**: Bump the `@axinom/mosaic-*` libraries (and other consumers) so they accept `uuid@^11`, then drop any need for a resolution. Until then the alert stays open.
+- **Last verified**: 2026-11-30. The workspaces' direct `uuid` (`^8.3.2` / `^9.0.0`) was bumped to `^14.0.1`. `pg-transactional-outbox` was aligned to Mosaic's `^0.6.7`, which dropped uuid 9. `@azure/storage-blob` was re-resolved to 12.34.0, which dropped `@azure/core-http` and its uuid 8.
+- **Next step / done when**: `@axinom/mosaic-message-bus` and `@axinom/mosaic-id-guard` move to a `rascal` release without uuid (>= 22), and the workspaces' direct `rascal` follows. Until then the `yarn.lock` alert stays open.
 
 ## Ignored Vulnerabilities
 
