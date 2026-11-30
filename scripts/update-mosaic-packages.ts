@@ -47,12 +47,8 @@ function getYarnWorkspaces(): YarnWorkspaces {
   return ws;
 }
 
-const MAX_ATTEMPTS = 3;
+// The same Mosaic packages appear in many workspaces; look each one up only once.
 const distTagsCache = new Map<string, PackageDistTags>();
-
-function sleep(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
 
 function getPackageDistTags(packageName: string): PackageDistTags {
   const cached = distTagsCache.get(packageName);
@@ -60,30 +56,17 @@ function getPackageDistTags(packageName: string): PackageDistTags {
     return cached;
   }
 
-  // Retry so that a transient registry or DNS error does not abort the run halfway.
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const stdout = runYarnCommand([
-        'npm',
-        'info',
-        packageName,
-        '--fields',
-        'dist-tags',
-        '--json',
-      ]);
-      const distTags = JSON.parse(stdout)['dist-tags'] as PackageDistTags;
-      distTagsCache.set(packageName, distTags);
-      return distTags;
-    } catch (error) {
-      if (attempt >= MAX_ATTEMPTS) {
-        throw error;
-      }
-      console.warn(
-        ` |  failed to read dist-tags of ${packageName} (attempt ${attempt}/${MAX_ATTEMPTS}), retrying`,
-      );
-      sleep(attempt * 2000);
-    }
-  }
+  const stdout = runYarnCommand([
+    'npm',
+    'info',
+    packageName,
+    '--fields',
+    'dist-tags',
+    '--json',
+  ]);
+  const distTags = JSON.parse(stdout)['dist-tags'] as PackageDistTags;
+  distTagsCache.set(packageName, distTags);
+  return distTags;
 }
 
 interface PackageJson {
@@ -134,12 +117,7 @@ function updateMosaicDeps(
   }
 }
 
-interface PendingWrite {
-  packageJsonPath: string;
-  content: string;
-}
-
-function updatePackageJson(wsPath: string, tag: DistTagType): PendingWrite {
+function updatePackageJson(wsPath: string, tag: DistTagType): void {
   const packageJsonPath = path.join(wsPath, 'package.json');
   const original = fs.readFileSync(packageJsonPath, 'utf-8');
   const packageJson = JSON.parse(original) as PackageJson;
@@ -149,10 +127,10 @@ function updatePackageJson(wsPath: string, tag: DistTagType): PendingWrite {
 
   // Keep the trailing newline the file had, so untouched lines don't show up in the diff.
   const trailingNewline = original.endsWith('\n') ? '\n' : '';
-  return {
+  fs.writeFileSync(
     packageJsonPath,
-    content: JSON.stringify(packageJson, null, 2) + trailingNewline,
-  };
+    JSON.stringify(packageJson, null, 2) + trailingNewline,
+  );
 }
 
 /**
@@ -163,15 +141,9 @@ function run(tag: DistTagType = 'prerelease'): void {
   const workspaces = getYarnWorkspaces();
 
   console.log('Bumping mosaic packages');
-  // Resolve every version before writing anything, so a failed lookup leaves no
-  // half-updated workspaces behind.
-  const pendingWrites: PendingWrite[] = [];
   for (const [wsName, wsData] of Object.entries(workspaces)) {
     console.log(`${wsName}`);
-    pendingWrites.push(updatePackageJson(wsData.location, tag));
-  }
-  for (const { packageJsonPath, content } of pendingWrites) {
-    fs.writeFileSync(packageJsonPath, content);
+    updatePackageJson(wsData.location, tag);
   }
   console.log('Updating yarn.lock');
   runYarnCommand(['install']);
