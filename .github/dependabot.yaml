@@ -11,9 +11,23 @@ updates:
       interval: 'weekly'
     target-branch: 'dev'
     open-pull-requests-limit: 0
-  - package-ecosystem: 'docker' # See documentation for possible values
-    directory: '/' # Location of package manifests
+  # The base image is pinned as <version>-alpine@sha256:<digest> (AX-IS-P021). Dependabot
+  # opens a PR when a newer tag or digest has been out for 7 days. The Alpine version stays
+  # out of the tag because Dependabot never changes the tag suffix.
+  - package-ecosystem: 'docker'
+    directory: '/'
     schedule:
       interval: 'weekly'
     target-branch: 'dev'
-    open-pull-requests-limit: 0
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    ignore:
+      # Node major upgrades are planned work, not a routine update.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      base-images:
+        patterns: ['*']

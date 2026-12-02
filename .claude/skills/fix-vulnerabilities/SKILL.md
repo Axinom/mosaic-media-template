@@ -138,21 +138,22 @@ If the parent has been updated, delete the parent's lockfile entry (or update it
 
 ### 6b. Update the Docker base image
 
-The root `Dockerfile` pins the Node base image to an exact tag (e.g. `node:22.23.5-alpine3.24`, in both `FROM` lines). Dependabot does not watch it: there is no `docker` ecosystem configured, so Node or Alpine security releases never show up as alerts. This step is the only thing that keeps the image current. Run it on every sweep.
+The root `Dockerfile` pins the Node base image as `<version>-alpine@sha256:<digest>` in both `FROM` lines (e.g. `node:22.23.5-alpine@sha256:1314…`). The Secure Dependency Management Policy (AX-IS-P021) requires base images to be referenced by immutable digest and updated through reviewed PRs on a regular schedule, never implicitly on rebuild. The Alpine version is deliberately not in the tag: Dependabot never changes a tag's suffix, so `-alpine3.24` would never move to a newer Alpine.
 
-1. Find the current pin: `grep -n '^FROM node:' Dockerfile`.
-2. List the candidate tags for the same Node major and their publish dates:
+Dependabot (`docker` ecosystem in `.github/dependabot.yml`) opens a grouped PR weekly when a newer tag or digest has been out for 7 days. It does not raise vulnerability *alerts* for images. Run this step on every sweep:
+
+1. Check for an open Dependabot base-image PR: `gh pr list --author app/dependabot --search "node in:title"`. If there is one, review it (Node release notes, Alpine version change) and fold it into this sweep or ask for it to be merged; do not bump by hand in parallel.
+2. Otherwise, check the pin is current. Find it with `grep -n '^FROM node:' Dockerfile`, then list the tags for the same Node major and their publish dates:
 
    ```bash
    curl -s "https://hub.docker.com/v2/repositories/library/node/tags?page_size=100&name=<major>.&ordering=last_updated" \
-     | python3 -c "import json,sys; [print(r['name'], r['last_updated'][:10]) for r in json.load(sys.stdin)['results'] if '-alpine3.' in r['name']]"
+     | python3 -c "import json,sys; [print(r['name'], r['last_updated'][:10]) for r in json.load(sys.stdin)['results'] if r['name'].endswith('-alpine')]"
    ```
 
-   Pick the newest `<major>.x.y-alpine3.N` tag. Prefer keeping the current Alpine version (`alpine3.N`); a newer Alpine version is a bigger change (musl/OpenSSL), so only move to it if the current one is end-of-life or no longer gets new Node tags, and say so in the PR.
-3. **Apply the same 7-day age rule as for npm**: only take a tag that was published at least 7 days ago. If the newest tag is younger, keep the previous one and note in the report when it clears.
+3. **Apply the same 7-day age rule as for npm**: only take a tag or digest published at least 7 days ago. If the newest one is younger, keep the current pin and note in the report when it clears. A security release may skip the delay after review (P021).
 4. Check whether the new Node release is a security release (`curl -s https://nodejs.org/dist/index.json`, the `security` field) and mention it in the PR either way.
-5. Update both `FROM` lines to the same tag, and check that no workflow under `.github/workflows` pins the old image too.
-6. Smoke-test the image: `docker pull <tag> && docker run --rm <tag> sh -c 'node -v; cat /etc/alpine-release'`.
+5. Resolve the multi-arch index digest of the chosen tag (`docker buildx imagetools inspect node:<version>-alpine`, the top-level `Digest:`), and update both `FROM` lines to `node:<version>-alpine@<digest>`. Check that no workflow under `.github/workflows` pins the old image too.
+6. Smoke-test the image: `docker run --rm node:<version>-alpine@<digest> sh -c 'node -v; cat /etc/alpine-release'`. If the Alpine version changed, say so in the PR (musl/OpenSSL can change behavior).
 7. Keep the repo's documented Node minimum consistent: if a dependency now requires a newer Node (check `engines` of updated packages such as `node-gyp`), update `README.md` and the services' `engines.node` to match.
 
 PR CI does not build the service image (images are built by the nightly `build-service.yml` and the deploy workflows), so state in the PR that the image change was only smoke-tested.
@@ -273,5 +274,5 @@ This documentation enables step 1 to check whether resolutions can be removed.
 - Manually dismiss Dependabot alerts for fixed vulnerabilities (Dependabot does this automatically)
 - Dismiss a Dependabot alert when the user chose **Defer** or **Wait for upstream** — only **Ignore** dismisses; the others keep the alert open
 - Reference Dependabot alert IDs (`#123`) in `RESOLUTIONS.md` — they're only meaningful with repo Dependabot access; use package name + CVE/GHSA + description instead
-- Switch the Docker base image to a floating tag (`node:22-alpine`, `node:lts`): it is pinned on purpose so each release's runtime is reproducible, and updated by step 6b
+- Reference the Docker base image without a digest, or by a floating tag (`node:22-alpine`, `node:lts`): AX-IS-P021 requires `FROM <image>:<version>@sha256:<digest>`, updated through reviewed PRs (step 6b)
 - Delete lockfile entries by hardcoded line numbers — match the exact header string (an off-by-one merges adjacent entries and corrupts the lockfile)
