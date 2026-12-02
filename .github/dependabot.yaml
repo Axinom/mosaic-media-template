@@ -11,9 +11,15 @@ updates:
       interval: 'weekly'
     target-branch: 'dev'
     open-pull-requests-limit: 0
-  - package-ecosystem: 'docker' # See documentation for possible values
-    directory: '/' # Location of package manifests
+  # The base image is pinned as <version>-alpine@sha256:<digest>. The OS version stays
+  # out of the tag because Dependabot never changes the tag suffix.
+  - package-ecosystem: 'docker'
+    directory: '/'
     schedule:
       interval: 'weekly'
     target-branch: 'dev'
-    open-pull-requests-limit: 0
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
