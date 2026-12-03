@@ -138,23 +138,20 @@ If the parent has been updated, delete the parent's lockfile entry (or update it
 
 ### 6b. Update the Docker base image
 
-The root `Dockerfile` pins the Node base image as `<version>-alpine@sha256:<digest>` in both `FROM` lines (e.g. `node:22.23.5-alpine@sha256:1314…`). The Secure Dependency Management Policy (AX-IS-P021) requires base images to be referenced by immutable digest and updated through reviewed PRs on a regular schedule, never implicitly on rebuild. The Alpine version is deliberately not in the tag: Dependabot never changes a tag's suffix, so `-alpine3.24` would never move to a newer Alpine.
+The root `Dockerfile` pins the Node base image as `<version>-alpine@sha256:<digest>` in both `FROM` lines (e.g. `node:22.23.5-alpine@sha256:1314…`). The Secure Dependency Management Policy (AX-IS-P021) requires base images to be referenced by immutable digest and updated through reviewed PRs on a regular schedule, never implicitly on rebuild. This sweep is that schedule: Dependabot version updates are deliberately off (they only add noise), and Dependabot raises no alerts for images, so this step is the only thing that keeps the image current. Run it on every sweep. The digest pins the exact Alpine version; the tag only names the Node version (same format as the other Axinom repos).
 
-Dependabot (`docker` ecosystem in `.github/dependabot.yml`) opens a grouped PR weekly when a newer tag or digest has been out for 7 days. It does not raise vulnerability *alerts* for images. Run this step on every sweep:
-
-1. Check for an open Dependabot base-image PR: `gh pr list --author app/dependabot --search "node in:title"`. If there is one, review it (Node release notes, Alpine version change) and fold it into this sweep or ask for it to be merged; do not bump by hand in parallel.
-2. Otherwise, check the pin is current. Find it with `grep -n '^FROM node:' Dockerfile`, then list the tags for the same Node major and their publish dates:
+1. Find the current pin with `grep -n '^FROM node:' Dockerfile`, then list the tags for the same Node major and their publish dates:
 
    ```bash
    curl -s "https://hub.docker.com/v2/repositories/library/node/tags?page_size=100&name=<major>.&ordering=last_updated" \
      | python3 -c "import json,sys; [print(r['name'], r['last_updated'][:10]) for r in json.load(sys.stdin)['results'] if r['name'].endswith('-alpine')]"
    ```
 
-3. **Apply the same 7-day age rule as for npm**: only take a tag or digest published at least 7 days ago. If the newest one is younger, keep the current pin and note in the report when it clears. A security release may skip the delay after review (P021).
-4. Check whether the new Node release is a security release (`curl -s https://nodejs.org/dist/index.json`, the `security` field) and mention it in the PR either way.
-5. Resolve the multi-arch index digest of the chosen tag (`docker buildx imagetools inspect node:<version>-alpine`, the top-level `Digest:`), and update both `FROM` lines to `node:<version>-alpine@<digest>`. Check that no workflow under `.github/workflows` pins the old image too.
-6. Smoke-test the image: `docker run --rm node:<version>-alpine@<digest> sh -c 'node -v; cat /etc/alpine-release'`. If the Alpine version changed, say so in the PR (musl/OpenSSL can change behavior).
-7. Keep the repo's documented Node minimum consistent: if a dependency now requires a newer Node (check `engines` of updated packages such as `node-gyp`), update `README.md` and the services' `engines.node` to match.
+2. **Apply the same 7-day age rule as for npm**: only take a tag or digest published at least 7 days ago. If the newest one is younger, keep the current pin and note in the report when it clears. A security release may skip the delay after review (P021).
+3. Check whether the new Node release is a security release (`curl -s https://nodejs.org/dist/index.json`, the `security` field) and mention it in the PR either way.
+4. Resolve the multi-arch index digest of the chosen tag (`docker buildx imagetools inspect node:<version>-alpine`, the top-level `Digest:`), and update both `FROM` lines to `node:<version>-alpine@<digest>`. Do this even when the Node version is unchanged: the official image re-pushes the same tag with Alpine package fixes, so a new digest for the current tag is an OS security update. Check that no workflow under `.github/workflows` pins the old image too.
+5. Smoke-test the image: `docker run --rm node:<version>-alpine@<digest> sh -c 'node -v; cat /etc/alpine-release'`. If the Alpine version changed, say so in the PR (musl/OpenSSL can change behavior).
+6. Keep the repo's documented Node minimum consistent: if a dependency now requires a newer Node (check `engines` of updated packages such as `node-gyp`), update `README.md` and the services' `engines.node` to match.
 
 PR CI does not build the service image (images are built by the nightly `build-service.yml` and the deploy workflows), so state in the PR that the image change was only smoke-tested.
 
