@@ -1,7 +1,7 @@
 # -------------------------------- Docker image versions/tags for CB K8s Deployments -------------------------------- #
 
-catalog: "20261202.cb-0347"
-channel: "20261202.cb-0347"
-entitlement: "20261202.cb-0347"
-media: "20261202.cb-0347"
-vod-to-live: "20261202.cb-0347"
+catalog: "20261203.cb-0348"
+channel: "20261203.cb-0348"
+entitlement: "20261203.cb-0348"
+media: "20261203.cb-0348"
+vod-to-live: "20261203.cb-0348"
