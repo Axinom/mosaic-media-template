@@ -38,9 +38,9 @@ Before using the customizable solution make sure that you have the following
 software installed:
 
 - [node.js](https://nodejs.org/en/) install the latest LTS version.
-  - [Version 22.13.1](https://nodejs.org/download/release/latest-v22.x/) is
-    confirmed to work, where other versions may work as well, but would need to
-    be tested
+  - Use the [latest Node.js 22 release](https://nodejs.org/download/release/latest-v22.x/)
+    (22.22.2 or newer is required). Other major versions may work as well, but
+    would need to be tested
   - To install node.js via a package manager, see
     [node.js documentation](https://nodejs.org/en/download/package-manager/).
 - [Yarn](https://classic.yarnpkg.com/en/docs/install)
