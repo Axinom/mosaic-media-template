@@ -70,6 +70,7 @@ const seasonDataAggregator: SnapshotDataAggregator = async (
       authToken,
       null,
       season.trailers,
+      config,
     ),
     getImagesMetadata(config.imageServiceBaseUrl, authToken, season.images),
     getSeasonLocalizationsMetadata(config, authToken, season.id.toString()),

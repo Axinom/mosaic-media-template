@@ -8,9 +8,14 @@ import { CuePoint, VideoStream } from 'media-messages';
 import urljoin from 'url-join';
 import { CommonErrors } from '../../../common';
 import { videoCuePointTypes } from '../../../domains/register-video-cue-point-types';
-import { getSdk, GetVideosQuery } from '../../../generated/graphql/video';
+import {
+  getSdk,
+  GetVideosQuery,
+  VideoEncoder,
+} from '../../../generated/graphql/video';
 import { SnapshotValidationResult } from '../../../publishing';
 import { PublishVideo, TrailerJSONSelectable } from '../models';
+import { buildManifestUrl, VideoCdnConfig } from './build-manifest-url';
 import { isSupportedPublishFormat } from './supported-video-formats';
 
 const formatList = (formats: Iterable<string>): string =>
@@ -45,11 +50,48 @@ const getMappedError = mosaicErrorMappingFactory(
   },
 );
 
+const getManifestUrl = (
+  gqlVideo: GqlVideo,
+  manifestType: 'DASH' | 'HLS',
+  typeText: string,
+  cdnConfig: VideoCdnConfig,
+  validation: SnapshotValidationResult[],
+): string | null => {
+  const [absoluteUrl, relativePath] =
+    manifestType === 'DASH'
+      ? [gqlVideo.dashManifestPath, gqlVideo.dashManifestRelativePath]
+      : [gqlVideo.hlsManifestPath, gqlVideo.hlsManifestRelativePath];
+  const { url, issue } = buildManifestUrl(absoluteUrl, relativePath, cdnConfig);
+
+  if (issue === 'NO_RELATIVE_PATH') {
+    validation.push({
+      context: 'VIDEO',
+      message: `${typeText} video with id '${gqlVideo.id}' has a ${manifestType} manifest that is not an absolute URL. It is published unchanged instead of using the CDN.`,
+      severity: 'WARNING',
+    });
+  }
+  // Custom videos can be hosted anywhere, so this is only unexpected for
+  // encoded videos.
+  if (
+    issue === 'OUTSIDE_ORIGIN' &&
+    gqlVideo.videoEncoder !== VideoEncoder.Custom
+  ) {
+    validation.push({
+      context: 'VIDEO',
+      message: `${typeText} video with id '${gqlVideo.id}' has the ${manifestType} manifest '${url?.replace(/[?#].*$/, '')}', which is not under VIDEO_CDN_ORIGIN_URL '${cdnConfig.videoCdnOriginUrl}'. The storage URL is published instead of the CDN URL.`,
+      severity: 'WARNING',
+    });
+  }
+
+  return url;
+};
+
 const processVideo = (
   videoId: string,
   gqlVideos: GqlVideo[],
   assignmentType: Exclude<PublishVideo['type'], undefined>,
   alternativeType: Exclude<PublishVideo['type'], undefined>,
+  cdnConfig: VideoCdnConfig,
   validation: SnapshotValidationResult[],
   result: PublishVideo[],
 ): void => {
@@ -164,8 +206,20 @@ const processVideo = (
     is_protected: gqlVideo.isProtected,
     output_format: outputFormat,
     length_in_seconds: gqlVideo.lengthInSeconds,
-    hls_manifest: gqlVideo.hlsManifestPath,
-    dash_manifest: gqlVideo.dashManifestPath,
+    hls_manifest: getManifestUrl(
+      gqlVideo,
+      'HLS',
+      typeText,
+      cdnConfig,
+      validation,
+    ),
+    dash_manifest: getManifestUrl(
+      gqlVideo,
+      'DASH',
+      typeText,
+      cdnConfig,
+      validation,
+    ),
     audio_languages: gqlVideo.audioLanguages.filter(Boolean) as string[],
     subtitle_languages: gqlVideo.subtitleLanguages.filter(Boolean) as string[],
     caption_languages: gqlVideo.captionLanguages.filter(Boolean) as string[],
@@ -179,6 +233,7 @@ export const getVideosMetadata = async (
   authToken: string,
   mainVideoId: string | null,
   trailers: TrailerJSONSelectable[],
+  cdnConfig: VideoCdnConfig,
 ): Promise<VideoApiResults> => {
   const videoIds = trailers.map((t) => t.video_id);
   if (mainVideoId) {
@@ -221,6 +276,7 @@ export const getVideosMetadata = async (
         data.videos.nodes,
         'MAIN',
         'TRAILER',
+        cdnConfig,
         validation,
         publishData,
       );
@@ -232,6 +288,7 @@ export const getVideosMetadata = async (
         data.videos.nodes,
         'TRAILER',
         'MAIN',
+        cdnConfig,
         validation,
         publishData,
       );

@@ -70,6 +70,7 @@ const tvshowDataAggregator: SnapshotDataAggregator = async (
       authToken,
       null,
       tvshow.trailers,
+      config,
     ),
     getImagesMetadata(config.imageServiceBaseUrl, authToken, tvshow.images),
     getTvshowLocalizationsMetadata(config, authToken, tvshow.id.toString()),

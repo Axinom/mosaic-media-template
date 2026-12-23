@@ -302,6 +302,16 @@ export type CheckAcquisitionStorageConnectionInput = {
   s3Compatible?: InputMaybe<CheckAcquisitionS3CompatibleInput>;
 };
 
+export type CheckOutputFolderInput = {
+  videoId: Scalars['UUID']['input'];
+};
+
+export type CheckOutputFolderPayload = {
+  __typename?: 'CheckOutputFolderPayload';
+  exists: Scalars['Boolean']['output'];
+  query?: Maybe<Query>;
+};
+
 export type CheckPublishingAmazonS3Input = {
   accessKeyId: Scalars['String']['input'];
   bucketName: Scalars['String']['input'];
@@ -354,41 +364,6 @@ export type CheckStorageConnectionPayload = {
   errorMessage?: Maybe<Scalars['String']['output']>;
   ok: Scalars['Boolean']['output'];
   query?: Maybe<Query>;
-};
-
-export enum ClosedCaptionPlacement {
-  /** Default */
-  Default = 'DEFAULT',
-  /** In-Stream */
-  InStream = 'IN_STREAM',
-  /** Sidecar */
-  Sidecar = 'SIDECAR'
-}
-
-/** A filter to be used against ClosedCaptionPlacement fields. All fields are combined with a logical ‘and.’ */
-export type ClosedCaptionPlacementFilter = {
-  /** Not equal to the specified value, treating null like an ordinary value. */
-  distinctFrom?: InputMaybe<ClosedCaptionPlacement>;
-  /** Equal to the specified value. */
-  equalTo?: InputMaybe<ClosedCaptionPlacement>;
-  /** Greater than the specified value. */
-  greaterThan?: InputMaybe<ClosedCaptionPlacement>;
-  /** Greater than or equal to the specified value. */
-  greaterThanOrEqualTo?: InputMaybe<ClosedCaptionPlacement>;
-  /** Included in the specified list. */
-  in?: InputMaybe<Array<ClosedCaptionPlacement>>;
-  /** Is null (if `true` is specified) or is not null (if `false` is specified). */
-  isNull?: InputMaybe<Scalars['Boolean']['input']>;
-  /** Less than the specified value. */
-  lessThan?: InputMaybe<ClosedCaptionPlacement>;
-  /** Less than or equal to the specified value. */
-  lessThanOrEqualTo?: InputMaybe<ClosedCaptionPlacement>;
-  /** Equal to the specified value, treating null like an ordinary value. */
-  notDistinctFrom?: InputMaybe<ClosedCaptionPlacement>;
-  /** Not equal to the specified value. */
-  notEqualTo?: InputMaybe<ClosedCaptionPlacement>;
-  /** Not included in the specified list. */
-  notIn?: InputMaybe<Array<ClosedCaptionPlacement>>;
 };
 
 /**
@@ -2594,13 +2569,13 @@ export type EncodingModeFilter = {
 /** @permissions: SETTINGS_VIEW,SETTINGS_EDIT,VIDEOS_ENCODE,ADMIN */
 export type EncodingProcessingProfile = {
   __typename?: 'EncodingProcessingProfile';
+  alwaysSetHlsSubtitleDefault: Scalars['Boolean']['output'];
   archiveOutputName?: Maybe<Scalars['String']['output']>;
   audioChunksPattern?: Maybe<Scalars['String']['output']>;
   audioFileLanguageExpression?: Maybe<Scalars['String']['output']>;
   captionFileLanguageExpression?: Maybe<Scalars['String']['output']>;
   checksumFileName?: Maybe<Scalars['String']['output']>;
   closedCaptionChunksPattern?: Maybe<Scalars['String']['output']>;
-  closedCaptionPlacement: ClosedCaptionPlacement;
   createdDate: Scalars['Datetime']['output'];
   createdUser: Scalars['String']['output'];
   dashManifestName?: Maybe<Scalars['String']['output']>;
@@ -2609,6 +2584,7 @@ export type EncodingProcessingProfile = {
   deleteFilesFromSourceWhenDone: Scalars['Boolean']['output'];
   descriptiveAudioFileLanguageExpression?: Maybe<Scalars['String']['output']>;
   drmProtection: DrmProtection;
+  enableClearAudioTracks: Scalars['Boolean']['output'];
   /** Reads and enables pagination through a set of `EncodingAudioRepresentation`. */
   encodingAudioRepresentations: EncodingAudioRepresentationsConnection;
   /** Reads and enables pagination through a set of `EncodingEmbeddedCaptionChannel`. */
@@ -2709,6 +2685,8 @@ export type EncodingProcessingProfileEncodingVideoRepresentationsArgs = {
  * fields are tested for equality and combined with a logical ‘and.’
  */
 export type EncodingProcessingProfileCondition = {
+  /** Checks for equality with the object’s `alwaysSetHlsSubtitleDefault` field. */
+  alwaysSetHlsSubtitleDefault?: InputMaybe<Scalars['Boolean']['input']>;
   /**
    * Checks for equality with the object’s `archiveOutputName` field.
    * @matchesPattern()
@@ -2739,8 +2717,6 @@ export type EncodingProcessingProfileCondition = {
    * @matchesPattern()
    */
   closedCaptionChunksPattern?: InputMaybe<Scalars['String']['input']>;
-  /** Checks for equality with the object’s `closedCaptionPlacement` field. */
-  closedCaptionPlacement?: InputMaybe<ClosedCaptionPlacement>;
   /** Checks for equality with the object’s `createdDate` field. */
   createdDate?: InputMaybe<Scalars['Datetime']['input']>;
   /** Checks for equality with the object’s `createdUser` field. */
@@ -2763,6 +2739,8 @@ export type EncodingProcessingProfileCondition = {
   descriptiveAudioFileLanguageExpression?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `drmProtection` field. */
   drmProtection?: InputMaybe<DrmProtection>;
+  /** Checks for equality with the object’s `enableClearAudioTracks` field. */
+  enableClearAudioTracks?: InputMaybe<Scalars['Boolean']['input']>;
   /** Checks for equality with the object’s `encodingMode` field. */
   encodingMode?: InputMaybe<EncodingMode>;
   /**
@@ -2895,6 +2873,8 @@ export type EncodingProcessingProfileCondition = {
 
 /** A filter to be used against `EncodingProcessingProfile` object types. All fields are combined with a logical ‘and.’ */
 export type EncodingProcessingProfileFilter = {
+  /** Filter by the object’s `alwaysSetHlsSubtitleDefault` field. */
+  alwaysSetHlsSubtitleDefault?: InputMaybe<BooleanFilter>;
   /** Checks for all expressions in this list. */
   and?: InputMaybe<Array<EncodingProcessingProfileFilter>>;
   /** Filter by the object’s `archiveOutputName` field. */
@@ -2909,8 +2889,6 @@ export type EncodingProcessingProfileFilter = {
   checksumFileName?: InputMaybe<StringFilter>;
   /** Filter by the object’s `closedCaptionChunksPattern` field. */
   closedCaptionChunksPattern?: InputMaybe<StringFilter>;
-  /** Filter by the object’s `closedCaptionPlacement` field. */
-  closedCaptionPlacement?: InputMaybe<ClosedCaptionPlacementFilter>;
   /** Filter by the object’s `createdDate` field. */
   createdDate?: InputMaybe<DatetimeFilter>;
   /** Filter by the object’s `createdUser` field. */
@@ -2927,6 +2905,8 @@ export type EncodingProcessingProfileFilter = {
   descriptiveAudioFileLanguageExpression?: InputMaybe<StringFilter>;
   /** Filter by the object’s `drmProtection` field. */
   drmProtection?: InputMaybe<DrmProtectionFilter>;
+  /** Filter by the object’s `enableClearAudioTracks` field. */
+  enableClearAudioTracks?: InputMaybe<BooleanFilter>;
   /** Filter by the object’s `encodingAudioRepresentations` relation. */
   encodingAudioRepresentations?: InputMaybe<EncodingProcessingProfileToManyEncodingAudioRepresentationFilter>;
   /** Some related `encodingAudioRepresentations` exist. */
@@ -3047,6 +3027,7 @@ export type EncodingProcessingProfileFilter = {
 
 /** An input for mutations affecting `EncodingProcessingProfile` */
 export type EncodingProcessingProfileInput = {
+  alwaysSetHlsSubtitleDefault?: InputMaybe<Scalars['Boolean']['input']>;
   /** @matchesPattern() */
   archiveOutputName?: InputMaybe<Scalars['String']['input']>;
   /** @matchesPattern() */
@@ -3059,7 +3040,6 @@ export type EncodingProcessingProfileInput = {
   checksumFileName?: InputMaybe<Scalars['String']['input']>;
   /** @matchesPattern() */
   closedCaptionChunksPattern?: InputMaybe<Scalars['String']['input']>;
-  closedCaptionPlacement?: InputMaybe<ClosedCaptionPlacement>;
   /** @matchesPattern() */
   dashManifestName?: InputMaybe<Scalars['String']['input']>;
   defaultAudioLanguages?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
@@ -3068,6 +3048,7 @@ export type EncodingProcessingProfileInput = {
   /** @isTrimmed() */
   descriptiveAudioFileLanguageExpression?: InputMaybe<Scalars['String']['input']>;
   drmProtection?: InputMaybe<DrmProtection>;
+  enableClearAudioTracks?: InputMaybe<Scalars['Boolean']['input']>;
   encodingMode?: InputMaybe<EncodingMode>;
   /**
    * @matchesPattern()
@@ -3137,6 +3118,7 @@ export type EncodingProcessingProfileInput = {
 
 /** Represents an update to a `EncodingProcessingProfile`. Fields that are set will be updated. */
 export type EncodingProcessingProfilePatch = {
+  alwaysSetHlsSubtitleDefault?: InputMaybe<Scalars['Boolean']['input']>;
   /** @matchesPattern() */
   archiveOutputName?: InputMaybe<Scalars['String']['input']>;
   /** @matchesPattern() */
@@ -3149,7 +3131,6 @@ export type EncodingProcessingProfilePatch = {
   checksumFileName?: InputMaybe<Scalars['String']['input']>;
   /** @matchesPattern() */
   closedCaptionChunksPattern?: InputMaybe<Scalars['String']['input']>;
-  closedCaptionPlacement?: InputMaybe<ClosedCaptionPlacement>;
   /** @matchesPattern() */
   dashManifestName?: InputMaybe<Scalars['String']['input']>;
   defaultAudioLanguages?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
@@ -3158,6 +3139,7 @@ export type EncodingProcessingProfilePatch = {
   /** @isTrimmed() */
   descriptiveAudioFileLanguageExpression?: InputMaybe<Scalars['String']['input']>;
   drmProtection?: InputMaybe<DrmProtection>;
+  enableClearAudioTracks?: InputMaybe<Scalars['Boolean']['input']>;
   encodingMode?: InputMaybe<EncodingMode>;
   /**
    * @matchesPattern()
@@ -3252,6 +3234,8 @@ export type EncodingProcessingProfilesEdge = {
 
 /** Methods to use when ordering `EncodingProcessingProfile`. */
 export enum EncodingProcessingProfilesOrderBy {
+  AlwaysSetHlsSubtitleDefaultAsc = 'ALWAYS_SET_HLS_SUBTITLE_DEFAULT_ASC',
+  AlwaysSetHlsSubtitleDefaultDesc = 'ALWAYS_SET_HLS_SUBTITLE_DEFAULT_DESC',
   ArchiveOutputNameAsc = 'ARCHIVE_OUTPUT_NAME_ASC',
   ArchiveOutputNameDesc = 'ARCHIVE_OUTPUT_NAME_DESC',
   AudioChunksPatternAsc = 'AUDIO_CHUNKS_PATTERN_ASC',
@@ -3264,8 +3248,6 @@ export enum EncodingProcessingProfilesOrderBy {
   ChecksumFileNameDesc = 'CHECKSUM_FILE_NAME_DESC',
   ClosedCaptionChunksPatternAsc = 'CLOSED_CAPTION_CHUNKS_PATTERN_ASC',
   ClosedCaptionChunksPatternDesc = 'CLOSED_CAPTION_CHUNKS_PATTERN_DESC',
-  ClosedCaptionPlacementAsc = 'CLOSED_CAPTION_PLACEMENT_ASC',
-  ClosedCaptionPlacementDesc = 'CLOSED_CAPTION_PLACEMENT_DESC',
   CreatedDateAsc = 'CREATED_DATE_ASC',
   CreatedDateDesc = 'CREATED_DATE_DESC',
   CreatedUserAsc = 'CREATED_USER_ASC',
@@ -3282,6 +3264,8 @@ export enum EncodingProcessingProfilesOrderBy {
   DescriptiveAudioFileLanguageExpressionDesc = 'DESCRIPTIVE_AUDIO_FILE_LANGUAGE_EXPRESSION_DESC',
   DrmProtectionAsc = 'DRM_PROTECTION_ASC',
   DrmProtectionDesc = 'DRM_PROTECTION_DESC',
+  EnableClearAudioTracksAsc = 'ENABLE_CLEAR_AUDIO_TRACKS_ASC',
+  EnableClearAudioTracksDesc = 'ENABLE_CLEAR_AUDIO_TRACKS_DESC',
   EncodingModeAsc = 'ENCODING_MODE_ASC',
   EncodingModeDesc = 'ENCODING_MODE_DESC',
   ExplicitIvAsc = 'EXPLICIT_IV_ASC',
@@ -4260,6 +4244,10 @@ export enum ErrorCodesEnum {
   EncodingJwtNotFound = 'ENCODING_JWT_NOT_FOUND',
   /** This is a wrapper error for the original unhandled error of unsupported type. */
   ErrorWrapper = 'ERROR_WRAPPER',
+  /** Some objects of the folder could not be deleted. */
+  FolderDeletionPartiallyFailed = 'FOLDER_DELETION_PARTIALLY_FAILED',
+  /** The Encoder-API rejected the request to delete the folder. */
+  FolderDeletionRejected = 'FOLDER_DELETION_REJECTED',
   /** A GraphQL validation error has occurred. Please make sure that the GraphQL request is made with correct syntax or parameters. */
   GraphqlValidationFailed = 'GRAPHQL_VALIDATION_FAILED',
   /** The Hosting service is not accessible. Please contact Axinom support. */
@@ -4272,8 +4260,12 @@ export enum ErrorCodesEnum {
   ImageServiceNotAccessible = 'IMAGE_SERVICE_NOT_ACCESSIBLE',
   /** The request to the Image service failed due to unauthorized access. Please make sure that you have at least 'IMAGES_VIEW' permissions on the Image Service. */
   ImageServiceUnauthorized = 'IMAGE_SERVICE_UNAUTHORIZED',
+  /** The encoder stopped deleting the folder before all of its objects were processed. The request has to be repeated. */
+  IncompleteFolderDeletion = 'INCOMPLETE_FOLDER_DELETION',
   /** An unhandled and unexpected error has occurred. Please contact the service support. */
   InternalServerError = 'INTERNAL_SERVER_ERROR',
+  /** The storage folder name '%s' is invalid. It must be a single folder name without path separators. */
+  InvalidStorageFolderName = 'INVALID_STORAGE_FOLDER_NAME',
   /** An attempt to generate a webhook response has failed. If payload is provided, errors cannot be provided. Use 'warnings' instead. */
   InvalidWebhookResponse = 'INVALID_WEBHOOK_RESPONSE',
   /** The webhook request signature does not match the one calculated from the webhook body and the corresponding webhook secret. */
@@ -4314,6 +4306,10 @@ export enum ErrorCodesEnum {
   ObjectIsMissingProperties = 'OBJECT_IS_MISSING_PROPERTIES',
   /** The webhook message was generated too long ago (%s seconds) and should not be accepted anymore for security reasons. */
   OutdatedWebhookRequest = 'OUTDATED_WEBHOOK_REQUEST',
+  /** The video was not deleted because no token for deleting its output folder could be obtained from the ID Service. Please try again later. */
+  OutputFolderDeletionTokenUnavailable = 'OUTPUT_FOLDER_DELETION_TOKEN_UNAVAILABLE',
+  /** The folder was not deleted because an encoding job that uses it is still running. */
+  OutputFolderInUseByJob = 'OUTPUT_FOLDER_IN_USE_BY_JOB',
   /** The following profiles are not set up: %s */
   ProfilesNotSetUp = 'PROFILES_NOT_SET_UP',
   /** The publishing profile was not found. */
@@ -4338,6 +4334,8 @@ export enum ErrorCodesEnum {
   SubjectInformationNotFound = 'SUBJECT_INFORMATION_NOT_FOUND',
   /** User is authenticated, but subject information was not found. Please contact Axinom Support. */
   SubjectNotFound = 'SUBJECT_NOT_FOUND',
+  /** %s of the selected videos would be deleted, but at most %s videos can be deleted at once. No videos were deleted. */
+  TooManyVideosForBulkDeletion = 'TOO_MANY_VIDEOS_FOR_BULK_DELETION',
   /** An unexpected error has happened. Please try again. */
   TransientError = 'TRANSIENT_ERROR',
   /** Unable to get the %s secret. Please contact Axinom Support. */
@@ -5254,6 +5252,7 @@ export type PreviewStatusFilter = {
 /** The root query type which gives access points into the data universe. */
 export type Query = {
   __typename?: 'Query';
+  checkOutputFolderExists?: Maybe<CheckOutputFolderPayload>;
   checkSourceLocationExists?: Maybe<CheckSourceLocationPayload>;
   cuePoint?: Maybe<CuePoint>;
   /** Reads and enables pagination through a set of `CuePoint`. */
@@ -5309,6 +5308,12 @@ export type Query = {
   videoWatermarkProfile?: Maybe<VideoWatermarkProfile>;
   /** Reads and enables pagination through a set of `VideoWatermarkProfile`. */
   videoWatermarkProfiles?: Maybe<VideoWatermarkProfilesConnection>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCheckOutputFolderExistsArgs = {
+  input: CheckOutputFolderInput;
 };
 
 
@@ -5955,6 +5960,8 @@ export enum SubtitleContainer {
   Default = 'DEFAULT',
   /** Plain (WebVTT) */
   Plain = 'PLAIN',
+  /** Plain, Single File (WebVTT) */
+  PlainSingleFile = 'PLAIN_SINGLE_FILE',
   /** Wrapped (fMP4) */
   Wrapped = 'WRAPPED'
 }
@@ -6523,6 +6530,8 @@ export type Video = {
   cuePoints: CuePointsConnection;
   customId?: Maybe<Scalars['String']['output']>;
   dashManifestPath?: Maybe<Scalars['String']['output']>;
+  /** The path of `dashManifestPath` after the host, starting with `/`, without query string or fragment. Prepend a host, for example a CDN host, to build a manifest URL. Null when `dashManifestPath` is null or not an absolute URL. */
+  dashManifestRelativePath?: Maybe<Scalars['String']['output']>;
   dashSizeInBytes?: Maybe<Scalars['BigInt']['output']>;
   /** Reads and enables pagination through a set of `EncodingHistory`. */
   encodingHistories: EncodingHistoriesConnection;
@@ -6533,6 +6542,8 @@ export type Video = {
   fullSourcePath?: Maybe<Scalars['String']['output']>;
   fullTargetPath?: Maybe<Scalars['String']['output']>;
   hlsManifestPath?: Maybe<Scalars['String']['output']>;
+  /** The path of `hlsManifestPath` after the host, starting with `/`, without query string or fragment. Prepend a host, for example a CDN host, to build a manifest URL. Null when `hlsManifestPath` is null or not an absolute URL. */
+  hlsManifestRelativePath?: Maybe<Scalars['String']['output']>;
   hlsSizeInBytes?: Maybe<Scalars['BigInt']['output']>;
   id: Scalars['UUID']['output'];
   /** Unique identifier for encoding attempts based on source_location, processing_profile_id, tenant_id, environment_id, and attempt. Used for de-duplication and retry logic. */
@@ -7681,7 +7692,7 @@ export type GetVideosQueryVariables = Exact<{
 }>;
 
 
-export type GetVideosQuery = { videos: { nodes: Array<{ id: any, title: string, lengthInSeconds: number | null, audioLanguages: Array<string | null>, captionLanguages: Array<string | null>, subtitleLanguages: Array<string | null>, dashManifestPath: string | null, hlsManifestPath: string | null, isProtected: boolean, outputFormat: Types.OutputFormat, previewStatus: Types.PreviewStatus, encodingState: Types.EncodingState, videosTags: { nodes: Array<{ name: string }> }, videoStreams: { nodes: Array<{ keyId: string | null, label: string, format: Types.OutputFormat, file: string | null, iv: string | null, languageCode: string | null, bitrateInKbps: number | null, type: Types.VideoStreamType, fileTemplate: string | null, codecs: string | null, frameRate: number | null, height: number | null, width: number | null, displayAspectRatio: string | null, pixelAspectRatio: string | null, samplingRate: number | null, languageName: string | null }> }, cuePoints: { nodes: Array<{ timeInSeconds: number, cuePointTypeKey: string, value: string | null }> } }> } | null };
+export type GetVideosQuery = { videos: { nodes: Array<{ id: any, title: string, lengthInSeconds: number | null, audioLanguages: Array<string | null>, captionLanguages: Array<string | null>, subtitleLanguages: Array<string | null>, dashManifestPath: string | null, dashManifestRelativePath: string | null, hlsManifestPath: string | null, hlsManifestRelativePath: string | null, isProtected: boolean, outputFormat: Types.OutputFormat, videoEncoder: Types.VideoEncoder, previewStatus: Types.PreviewStatus, encodingState: Types.EncodingState, videosTags: { nodes: Array<{ name: string }> }, videoStreams: { nodes: Array<{ keyId: string | null, label: string, format: Types.OutputFormat, file: string | null, iv: string | null, languageCode: string | null, bitrateInKbps: number | null, type: Types.VideoStreamType, fileTemplate: string | null, codecs: string | null, frameRate: number | null, height: number | null, width: number | null, displayAspectRatio: string | null, pixelAspectRatio: string | null, samplingRate: number | null, languageName: string | null }> }, cuePoints: { nodes: Array<{ timeInSeconds: number, cuePointTypeKey: string, value: string | null }> } }> } | null };
 
 
 export const GetVideosDocument = gql`
@@ -7695,9 +7706,12 @@ export const GetVideosDocument = gql`
       captionLanguages
       subtitleLanguages
       dashManifestPath
+      dashManifestRelativePath
       hlsManifestPath
+      hlsManifestRelativePath
       isProtected
       outputFormat
+      videoEncoder
       previewStatus
       encodingState
       videosTags {

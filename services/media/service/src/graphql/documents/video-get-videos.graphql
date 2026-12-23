@@ -8,9 +8,12 @@ query GetVideos($filter: VideoFilter, $cuePointFilter: CuePointFilter) {
       captionLanguages
       subtitleLanguages
       dashManifestPath
+      dashManifestRelativePath
       hlsManifestPath
+      hlsManifestRelativePath
       isProtected
       outputFormat
+      videoEncoder
       previewStatus
       encodingState
       videosTags {
