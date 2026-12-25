@@ -32,6 +32,26 @@ export const getConfigDefinitions = (
     videoServiceBaseUrl: () =>
       env.get('VIDEO_SERVICE_BASE_URL').required().asUrlString(),
 
+    /**
+     * Optional base URL of a CDN in front of the video output storage. If set,
+     * published manifest URLs point to the CDN instead of the storage. Blank
+     * counts as not set.
+     */
+    videoCdnBaseUrl: () =>
+      variables.VIDEO_CDN_BASE_URL
+        ? env.get('VIDEO_CDN_BASE_URL').asUrlString()
+        : undefined,
+
+    /**
+     * Optional storage URL that the CDN origin points to, including the origin
+     * path of the CDN. If set, only manifest URLs under it are changed to the
+     * CDN, and its path is removed from them.
+     */
+    videoCdnOriginUrl: () =>
+      variables.VIDEO_CDN_ORIGIN_URL
+        ? env.get('VIDEO_CDN_ORIGIN_URL').asUrlString()
+        : undefined,
+
     imageServiceBaseUrl: () =>
       env.get('IMAGE_SERVICE_BASE_URL').required().asUrlString(),
 

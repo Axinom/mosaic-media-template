@@ -70,6 +70,7 @@ const episodeDataAggregator: SnapshotDataAggregator = async (
       authToken,
       episode.main_video_id,
       episode.trailers,
+      config,
     ),
     getImagesMetadata(config.imageServiceBaseUrl, authToken, episode.images),
     getEpisodeLocalizationsMetadata(config, authToken, episode.id.toString()),

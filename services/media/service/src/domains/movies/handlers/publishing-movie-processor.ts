@@ -70,6 +70,7 @@ const movieDataAggregator: SnapshotDataAggregator = async (
       authToken,
       movie.main_video_id,
       movie.trailers,
+      config,
     ),
     getImagesMetadata(config.imageServiceBaseUrl, authToken, movie.images),
     getMovieLocalizationsMetadata(config, authToken, movie.id.toString()),

@@ -6,6 +6,7 @@ import {
   EncodingState,
   OutputFormat,
   PreviewStatus,
+  VideoEncoder,
   VideoStreamType,
 } from '../../../generated/graphql/video';
 import type { GqlResultFixture } from '../../../tests/test-utils/gql-result-fixture';
@@ -36,7 +37,7 @@ describe('getVideosMetadata', () => {
 
   it('Empty input array -> empty result array', async () => {
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, null, []);
+    const meta = await getVideosMetadata(endpoint, authToken, null, [], {});
 
     // Assert
     expect(meta).toEqual({
@@ -52,7 +53,7 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, videoId1, []);
+    const meta = await getVideosMetadata(endpoint, authToken, videoId1, [], {});
 
     // Assert
     expect(meta).toEqual({
@@ -74,9 +75,13 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, null, [
-      { video_id: videoId1, movie_id: 1 },
-    ]);
+    const meta = await getVideosMetadata(
+      endpoint,
+      authToken,
+      null,
+      [{ video_id: videoId1, movie_id: 1 }],
+      {},
+    );
 
     // Assert
     expect(meta).toEqual({
@@ -98,9 +103,13 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, videoId1, [
-      { video_id: videoId2, movie_id: 1 },
-    ]);
+    const meta = await getVideosMetadata(
+      endpoint,
+      authToken,
+      videoId1,
+      [{ video_id: videoId2, movie_id: 1 }],
+      {},
+    );
 
     // Assert
     expect(meta).toEqual({
@@ -127,6 +136,7 @@ describe('getVideosMetadata', () => {
       title: 'Test Video',
       isProtected: true,
       outputFormat: OutputFormat.Dash,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.Approved,
       lengthInSeconds: 123,
@@ -212,7 +222,7 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, videoId1, []);
+    const meta = await getVideosMetadata(endpoint, authToken, videoId1, [], {});
 
     // Assert
     expect(meta).toEqual({
@@ -309,6 +319,7 @@ describe('getVideosMetadata', () => {
       id: videoId1,
       title: 'Test Video',
       outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.Approved,
       audioLanguages: [],
@@ -344,7 +355,7 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, videoId1, []);
+    const meta = await getVideosMetadata(endpoint, authToken, videoId1, [], {});
 
     // Assert
     expect(meta).toEqual({
@@ -400,6 +411,7 @@ describe('getVideosMetadata', () => {
       id: videoId1,
       title: 'Test Video',
       outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.Approved,
       audioLanguages: [],
@@ -435,9 +447,13 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, null, [
-      { video_id: videoId1, movie_id: 1 },
-    ]);
+    const meta = await getVideosMetadata(
+      endpoint,
+      authToken,
+      null,
+      [{ video_id: videoId1, movie_id: 1 }],
+      {},
+    );
 
     // Assert
     expect(meta).toEqual({
@@ -493,6 +509,7 @@ describe('getVideosMetadata', () => {
       id: videoId1,
       title: 'Test Video 1',
       outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.Approved,
       audioLanguages: [],
@@ -527,6 +544,7 @@ describe('getVideosMetadata', () => {
       id: videoId2,
       title: 'Test Video 2',
       outputFormat: OutputFormat.Cmaf,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.Approved,
       audioLanguages: [],
@@ -562,10 +580,16 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, videoId1, [
-      { video_id: 'missing-id', movie_id: 1 },
-      { video_id: videoId2, movie_id: 2 },
-    ]);
+    const meta = await getVideosMetadata(
+      endpoint,
+      authToken,
+      videoId1,
+      [
+        { video_id: 'missing-id', movie_id: 1 },
+        { video_id: videoId2, movie_id: 2 },
+      ],
+      {},
+    );
 
     // Assert
     expect(meta).toEqual({
@@ -668,6 +692,7 @@ describe('getVideosMetadata', () => {
       id: videoId1,
       title: 'Test Video 1',
       outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.Approved,
       audioLanguages: [],
@@ -703,7 +728,7 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, videoId1, []);
+    const meta = await getVideosMetadata(endpoint, authToken, videoId1, [], {});
 
     // Assert
     expect(meta).toEqual({
@@ -765,6 +790,7 @@ describe('getVideosMetadata', () => {
       id: videoId1,
       title: 'Test Video 1',
       outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.Approved,
       audioLanguages: [],
@@ -800,9 +826,13 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, null, [
-      { video_id: videoId1, movie_id: 2 },
-    ]);
+    const meta = await getVideosMetadata(
+      endpoint,
+      authToken,
+      null,
+      [{ video_id: videoId1, movie_id: 2 }],
+      {},
+    );
 
     // Assert
     expect(meta).toEqual({
@@ -864,6 +894,7 @@ describe('getVideosMetadata', () => {
       id: videoId1,
       title: 'Test Video 1',
       outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.Approved,
       audioLanguages: [],
@@ -899,9 +930,13 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, null, [
-      { video_id: videoId1, movie_id: 2 },
-    ]);
+    const meta = await getVideosMetadata(
+      endpoint,
+      authToken,
+      null,
+      [{ video_id: videoId1, movie_id: 2 }],
+      {},
+    );
 
     // Assert
     expect(meta).toEqual({
@@ -963,6 +998,7 @@ describe('getVideosMetadata', () => {
       id: videoId1,
       title: 'Test Video 1',
       outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.InProgress,
       previewStatus: PreviewStatus.Approved,
       audioLanguages: [],
@@ -982,7 +1018,7 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, videoId1, []);
+    const meta = await getVideosMetadata(endpoint, authToken, videoId1, [], {});
 
     // Assert
     expect(meta).toEqual({
@@ -1018,6 +1054,7 @@ describe('getVideosMetadata', () => {
       id: videoId1,
       title: 'Test Video 1',
       outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Waiting,
       previewStatus: PreviewStatus.Approved,
       audioLanguages: [],
@@ -1037,9 +1074,13 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, null, [
-      { video_id: videoId1, movie_id: 2 },
-    ]);
+    const meta = await getVideosMetadata(
+      endpoint,
+      authToken,
+      null,
+      [{ video_id: videoId1, movie_id: 2 }],
+      {},
+    );
 
     // Assert
     expect(meta).toEqual({
@@ -1075,6 +1116,7 @@ describe('getVideosMetadata', () => {
       id: videoId1,
       title: 'Test Video 1',
       outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.NotApproved,
       audioLanguages: [],
@@ -1110,7 +1152,7 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, videoId1, []);
+    const meta = await getVideosMetadata(endpoint, authToken, videoId1, [], {});
 
     // Assert
     expect(meta).toEqual({
@@ -1172,6 +1214,7 @@ describe('getVideosMetadata', () => {
       id: videoId1,
       title: 'Test Video 1',
       outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.NotPreviewed,
       audioLanguages: [],
@@ -1207,9 +1250,13 @@ describe('getVideosMetadata', () => {
     };
 
     // Act
-    const meta = await getVideosMetadata(endpoint, authToken, null, [
-      { video_id: videoId1, movie_id: 2 },
-    ]);
+    const meta = await getVideosMetadata(
+      endpoint,
+      authToken,
+      null,
+      [{ video_id: videoId1, movie_id: 2 }],
+      {},
+    );
 
     // Assert
     expect(meta).toEqual({
@@ -1276,9 +1323,13 @@ describe('getVideosMetadata', () => {
 
     // Act
     const error = await rejectionOf(
-      getVideosMetadata(endpoint, authToken, null, [
-        { video_id: videoId1, season_id: 1 },
-      ]),
+      getVideosMetadata(
+        endpoint,
+        authToken,
+        null,
+        [{ video_id: videoId1, season_id: 1 }],
+        {},
+      ),
     );
 
     // Assert
@@ -1309,9 +1360,13 @@ describe('getVideosMetadata', () => {
 
     // Act
     const error = await rejectionOf(
-      getVideosMetadata(endpoint, authToken, null, [
-        { video_id: videoId1, season_id: 1 },
-      ]),
+      getVideosMetadata(
+        endpoint,
+        authToken,
+        null,
+        [{ video_id: videoId1, season_id: 1 }],
+        {},
+      ),
     );
 
     // Assert
@@ -1329,9 +1384,13 @@ describe('getVideosMetadata', () => {
 
     // Act
     const error = await rejectionOf(
-      getVideosMetadata(endpoint, authToken, null, [
-        { video_id: videoId1, movie_id: 2 },
-      ]),
+      getVideosMetadata(
+        endpoint,
+        authToken,
+        null,
+        [{ video_id: videoId1, movie_id: 2 }],
+        {},
+      ),
     );
 
     // Assert
@@ -1367,6 +1426,7 @@ describe('getVideosMetadata', () => {
       id,
       title: 'Test Video',
       outputFormat,
+      videoEncoder: VideoEncoder.Default,
       encodingState: EncodingState.Ready,
       previewStatus: PreviewStatus.Approved,
       audioLanguages: [],
@@ -1377,9 +1437,7 @@ describe('getVideosMetadata', () => {
       videoStreams: { nodes: streams },
       cuePoints: { nodes: [] },
     });
-    const toPublishStream = (
-      s: GqlVideoStream,
-    ): Record<string, unknown> => ({
+    const toPublishStream = (s: GqlVideoStream): Record<string, unknown> => ({
       key_id: s.keyId,
       iv: s.iv,
       file: s.file,
@@ -1419,7 +1477,13 @@ describe('getVideosMetadata', () => {
         result = () => createApiObject([video1]);
 
         // Act
-        const meta = await getVideosMetadata(endpoint, authToken, videoId1, []);
+        const meta = await getVideosMetadata(
+          endpoint,
+          authToken,
+          videoId1,
+          [],
+          {},
+        );
 
         // Assert
         expect(meta.validation).toEqual([]);
@@ -1432,7 +1496,10 @@ describe('getVideosMetadata', () => {
     it('Main video with an unsupported stream among supported ones -> stream dropped with warning', async () => {
       // Arrange
       const supportedVideoStream = createStream(OutputFormat.Cmaf, 'video.mp4');
-      const unsupportedVideoStream = createStream(unsupportedFormat, 'video.ts');
+      const unsupportedVideoStream = createStream(
+        unsupportedFormat,
+        'video.ts',
+      );
       const unsupportedAudioStream = createStream(
         unsupportedFormat,
         'audio.ts',
@@ -1452,7 +1519,13 @@ describe('getVideosMetadata', () => {
       result = () => createApiObject([video1]);
 
       // Act
-      const meta = await getVideosMetadata(endpoint, authToken, videoId1, []);
+      const meta = await getVideosMetadata(
+        endpoint,
+        authToken,
+        videoId1,
+        [],
+        {},
+      );
 
       // Assert
       expect(meta.result).toHaveLength(1);
@@ -1481,9 +1554,13 @@ describe('getVideosMetadata', () => {
       result = () => createApiObject([mainVideo, trailer]);
 
       // Act
-      const meta = await getVideosMetadata(endpoint, authToken, videoId1, [
-        { video_id: videoId2, movie_id: 1 },
-      ]);
+      const meta = await getVideosMetadata(
+        endpoint,
+        authToken,
+        videoId1,
+        [{ video_id: videoId2, movie_id: 1 }],
+        {},
+      );
 
       // Assert
       expect(meta.result).toHaveLength(1);
@@ -1508,7 +1585,13 @@ describe('getVideosMetadata', () => {
       result = () => createApiObject([video1]);
 
       // Act
-      const meta = await getVideosMetadata(endpoint, authToken, videoId1, []);
+      const meta = await getVideosMetadata(
+        endpoint,
+        authToken,
+        videoId1,
+        [],
+        {},
+      );
 
       // Assert
       expect(meta).toEqual({
@@ -1521,6 +1604,208 @@ describe('getVideosMetadata', () => {
           },
         ],
       });
+    });
+  });
+
+  describe('CDN', () => {
+    const storageUrl = 'https://my-bucket.s3.eu-west-1.amazonaws.com';
+    const cdnConfig = {
+      videoCdnBaseUrl: 'https://cdn.example.com/',
+      videoCdnOriginUrl: `${storageUrl}/videos`,
+    };
+    const createVideo = (
+      id: string,
+      overrides: Partial<GqlVideo> = {},
+    ): GqlVideo => ({
+      id,
+      title: 'Test Video',
+      outputFormat: OutputFormat.DashHls,
+      videoEncoder: VideoEncoder.Default,
+      encodingState: EncodingState.Ready,
+      previewStatus: PreviewStatus.Approved,
+      audioLanguages: [],
+      subtitleLanguages: [],
+      captionLanguages: [],
+      isProtected: true,
+      dashManifestPath: `${storageUrl}/videos/abc/manifest.mpd`,
+      dashManifestRelativePath: '/videos/abc/manifest.mpd',
+      hlsManifestPath: `${storageUrl}/videos/abc/manifest.m3u8`,
+      hlsManifestRelativePath: '/videos/abc/manifest.m3u8',
+      videosTags: { nodes: [] },
+      videoStreams: { nodes: [] },
+      cuePoints: { nodes: [] },
+      ...overrides,
+    });
+
+    it('CDN not configured -> storage URLs published without warning', async () => {
+      // Arrange
+      const video1 = createVideo(videoId1);
+      result = () => createApiObject([video1]);
+
+      // Act
+      const meta = await getVideosMetadata(
+        endpoint,
+        authToken,
+        videoId1,
+        [],
+        {},
+      );
+
+      // Assert
+      expect(meta.result).toMatchObject([
+        {
+          dash_manifest: video1.dashManifestPath,
+          hls_manifest: video1.hlsManifestPath,
+        },
+      ]);
+      expect(meta.validation).toEqual([]);
+    });
+
+    it('CDN configured -> CDN URLs published for main video and trailer', async () => {
+      // Arrange
+      result = () =>
+        createApiObject([createVideo(videoId1), createVideo(videoId2)]);
+
+      // Act
+      const meta = await getVideosMetadata(
+        endpoint,
+        authToken,
+        videoId1,
+        [{ video_id: videoId2, movie_id: 1 }],
+        cdnConfig,
+      );
+
+      // Assert
+      const manifests = {
+        dash_manifest: 'https://cdn.example.com/abc/manifest.mpd',
+        hls_manifest: 'https://cdn.example.com/abc/manifest.m3u8',
+      };
+      expect(meta.result).toMatchObject([
+        { type: 'MAIN', ...manifests },
+        { type: 'TRAILER', ...manifests },
+      ]);
+      expect(meta.validation).toEqual([]);
+    });
+
+    it('Video without HLS manifest -> null published without warning', async () => {
+      // Arrange
+      result = () =>
+        createApiObject([
+          createVideo(videoId1, {
+            hlsManifestPath: null,
+            hlsManifestRelativePath: null,
+          }),
+        ]);
+
+      // Act
+      const meta = await getVideosMetadata(
+        endpoint,
+        authToken,
+        videoId1,
+        [],
+        cdnConfig,
+      );
+
+      // Assert
+      expect(meta.result[0].hls_manifest).toBeNull();
+      expect(meta.validation).toEqual([]);
+    });
+
+    it('Encoded video outside of the CDN origin -> storage URL published with warning without query string', async () => {
+      // Arrange
+      const dashManifestPath = `${storageUrl}/other/abc/manifest.mpd`;
+      result = () =>
+        createApiObject([
+          createVideo(videoId1, {
+            dashManifestPath: `${dashManifestPath}?sig=secret`,
+            dashManifestRelativePath: '/other/abc/manifest.mpd',
+          }),
+        ]);
+
+      // Act
+      const meta = await getVideosMetadata(
+        endpoint,
+        authToken,
+        videoId1,
+        [],
+        cdnConfig,
+      );
+
+      // Assert
+      expect(meta.result).toMatchObject([
+        {
+          dash_manifest: `${dashManifestPath}?sig=secret`,
+          hls_manifest: 'https://cdn.example.com/abc/manifest.m3u8',
+        },
+      ]);
+      expect(meta.validation).toEqual([
+        {
+          context: 'VIDEO',
+          message: `Main video with id '${videoId1}' has the DASH manifest '${dashManifestPath}', which is not under VIDEO_CDN_ORIGIN_URL '${cdnConfig.videoCdnOriginUrl}'. The storage URL is published instead of the CDN URL.`,
+          severity: 'WARNING',
+        },
+      ]);
+    });
+
+    it('Custom video outside of the CDN origin -> own URLs published without warning', async () => {
+      // Arrange
+      const video1 = createVideo(videoId1, {
+        videoEncoder: VideoEncoder.Custom,
+        dashManifestPath: 'https://partner.example.com/x/manifest.mpd',
+        dashManifestRelativePath: '/x/manifest.mpd',
+        hlsManifestPath: 'https://partner.example.com/x/manifest.m3u8',
+        hlsManifestRelativePath: '/x/manifest.m3u8',
+      });
+      result = () => createApiObject([video1]);
+
+      // Act
+      const meta = await getVideosMetadata(
+        endpoint,
+        authToken,
+        videoId1,
+        [],
+        cdnConfig,
+      );
+
+      // Assert
+      expect(meta.result).toMatchObject([
+        {
+          dash_manifest: video1.dashManifestPath,
+          hls_manifest: video1.hlsManifestPath,
+        },
+      ]);
+      expect(meta.validation).toEqual([]);
+    });
+
+    it('Manifest that is not an absolute URL -> published unchanged with warning', async () => {
+      // Arrange
+      result = () =>
+        createApiObject([
+          createVideo(videoId1, {
+            videoEncoder: VideoEncoder.Custom,
+            dashManifestPath: 'some/path/manifest.mpd',
+            dashManifestRelativePath: null,
+          }),
+        ]);
+
+      // Act
+      const meta = await getVideosMetadata(
+        endpoint,
+        authToken,
+        videoId1,
+        [],
+        cdnConfig,
+      );
+
+      // Assert
+      expect(meta.result[0].dash_manifest).toBe('some/path/manifest.mpd');
+      expect(meta.validation).toEqual([
+        {
+          context: 'VIDEO',
+          message: `Main video with id '${videoId1}' has a DASH manifest that is not an absolute URL. It is published unchanged instead of using the CDN.`,
+          severity: 'WARNING',
+        },
+      ]);
     });
   });
 });
