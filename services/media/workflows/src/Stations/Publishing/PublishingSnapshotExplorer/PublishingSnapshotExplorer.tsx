@@ -7,7 +7,7 @@ import {
   NavigationExplorer,
   sortToPostGraphileOrderBy,
 } from '@axinom/mosaic-ui';
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { useHistory } from 'react-router-dom';
 import { client } from '../../../apolloClient';
 import {
@@ -32,8 +32,33 @@ import {
 
 export const PublishingSnapshotExplorer: React.FC<
   PublishingSnapshotExplorerProps
-> = ({ entityId, entityType, calculateNavigateUrl, ...props }) => {
+> = ({
+  entityId,
+  entityType,
+  calculateNavigateUrl,
+  onCreateAction,
+  ...props
+}) => {
   const history = useHistory();
+
+  // NavigationExplorer invokes a function create action on every click, so a
+  // double click on "New" would create two snapshots. Ignore further clicks
+  // once a creation started. On success the action navigates to the new
+  // snapshot and this station unmounts, so the guard is only released when
+  // the creation fails (same approach as the FormStation in mosaic-ui).
+  const isCreatingRef = useRef(false);
+  const handleCreateAction = useCallback(async (): Promise<void> => {
+    if (typeof onCreateAction !== 'function' || isCreatingRef.current) {
+      return;
+    }
+    isCreatingRef.current = true;
+    try {
+      await onCreateAction();
+    } catch (error) {
+      isCreatingRef.current = false;
+      throw error;
+    }
+  }, [onCreateAction]);
 
   const [deleteSnapshotMutation] = useDeleteSnapshotMutation({
     client,
@@ -180,6 +205,11 @@ export const PublishingSnapshotExplorer: React.FC<
         },
       ]}
       calculateNavigateUrl={calculateNavigateUrl}
+      onCreateAction={
+        typeof onCreateAction === 'function'
+          ? handleCreateAction
+          : onCreateAction
+      }
     />
   );
 };
