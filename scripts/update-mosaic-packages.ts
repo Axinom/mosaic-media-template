@@ -46,7 +46,15 @@ function getYarnWorkspaces(): YarnWorkspaces {
   return ws;
 }
 
+// The same Mosaic packages appear in many workspaces; look each one up only once.
+const distTagsCache = new Map<string, PackageDistTags>();
+
 function getPackageDistTags(packageName: string): PackageDistTags {
+  const cached = distTagsCache.get(packageName);
+  if (cached) {
+    return cached;
+  }
+
   const stdout = runYarnCommand([
     'npm',
     'info',
@@ -55,8 +63,9 @@ function getPackageDistTags(packageName: string): PackageDistTags {
     'dist-tags',
     '--json',
   ]);
-  const info = JSON.parse(stdout);
-  return info['dist-tags'] as PackageDistTags;
+  const distTags = JSON.parse(stdout)['dist-tags'] as PackageDistTags;
+  distTagsCache.set(packageName, distTags);
+  return distTags;
 }
 
 interface PackageJson {
@@ -100,14 +109,18 @@ function updateMosaicDeps(
 
 function updatePackageJson(wsPath: string, tag: DistTagType): void {
   const packageJsonPath = path.join(wsPath, 'package.json');
-  const packageJson = JSON.parse(
-    fs.readFileSync(packageJsonPath, 'utf-8'),
-  ) as PackageJson;
+  const original = fs.readFileSync(packageJsonPath, 'utf-8');
+  const packageJson = JSON.parse(original) as PackageJson;
 
   updateMosaicDeps(packageJson, 'dependencies', tag);
   updateMosaicDeps(packageJson, 'devDependencies', tag);
 
-  fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
+  // Keep the trailing newline the file had, so untouched lines don't show up in the diff.
+  const trailingNewline = original.endsWith('\n') ? '\n' : '';
+  fs.writeFileSync(
+    packageJsonPath,
+    JSON.stringify(packageJson, null, 2) + trailingNewline,
+  );
 }
 
 /**

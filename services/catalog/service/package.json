@@ -12,7 +12,7 @@
   ],
   "main": "dist/index.js",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.22.2"
   },
   "scripts": {
     "clean": "rimraf dist",
@@ -62,7 +62,7 @@
     "graphql": "^15.4.0",
     "media-messages": "^0.0.1",
     "pg": "^8.11.0",
-    "pg-transactional-outbox": "^0.5.7",
+    "pg-transactional-outbox": "^0.6.7",
     "postgraphile": "4.13.0",
     "postgraphile-plugin-connection-filter": "^2.3.0",
     "rascal": "^14.4.5",
@@ -84,7 +84,7 @@
     "ts-node": "^10.9.1",
     "tsc-watch": "^4.6.2",
     "typescript": "^5.8.0",
-    "uuid": "^8.3.2",
+    "uuid": "^14.0.1",
     "vitest": "^4.1.10"
   }
 }
