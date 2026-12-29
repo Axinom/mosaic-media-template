@@ -55,6 +55,10 @@ export const CommonErrors = {
       'The %s service is not accessible. Please contact the service support.',
     code: 'SERVICE_NOT_ACCESSIBLE',
   },
+  ServiceRequestTimeout: {
+    message: 'The request to the %s service timed out.',
+    code: 'SERVICE_REQUEST_TIMEOUT',
+  },
   MissingKeyLocalizationProperties: {
     message:
       'The retrieved localizations are missing key properties. Please contact the service support.',

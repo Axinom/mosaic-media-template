@@ -21,6 +21,13 @@ import {
 } from '../../../generated/graphql/localization';
 import { SnapshotValidationResult } from '../../../publishing';
 
+/**
+ * Maximum time to retrieve the localizations of one entity. Publishing runs
+ * inside a database transaction with a 15 second processing timeout, so this
+ * must stay well below that.
+ */
+export const LOCALIZATION_REQUEST_TIMEOUT_MS = 10_000;
+
 type GqlValidationResult = NonNullable<
   ValidateEntityLocalizationsQuery['validateEntityLocalizations']
 >;
@@ -46,6 +53,13 @@ export const getLocalizationMappedError = mosaicErrorMappingFactory(
     if (error?.code === 'ECONNREFUSED') {
       return {
         ...CommonErrors.ServiceNotAccessible,
+        messageParams: ['Localization'],
+      };
+    }
+
+    if (error?.name === 'AbortError') {
+      return {
+        ...CommonErrors.ServiceRequestTimeout,
         messageParams: ['Localization'],
       };
     }
@@ -135,8 +149,11 @@ export const getLocalizationsMetadata = async <
   validation: GqlValidationResult;
 }> => {
   try {
+    // Publishing runs inside a database transaction, so a hanging Localization
+    // Service must not keep that transaction open until the processing timeout.
     const client = new GraphQLClient(
       urljoin(localizationServiceBaseUrl, 'graphql'),
+      { signal: AbortSignal.timeout(LOCALIZATION_REQUEST_TIMEOUT_MS) },
     );
     const {
       ValidateEntityLocalizations,
