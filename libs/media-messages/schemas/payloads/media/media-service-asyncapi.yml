@@ -33,6 +33,14 @@ channels:
     publish:
       message:
         $ref: '#/components/messages/unpublish-entity-command'
+  'entity.prepare_genre_snapshot':
+    bindings:
+      amqp:
+        queue:
+          name: genre_snapshot:prepare
+    publish:
+      message:
+        $ref: '#/components/messages/prepare-genre-snapshot-command'
   'ingest.start':
     bindings:
       amqp:
@@ -98,6 +106,13 @@ components:
       contentType: application/json
       payload:
         $ref: 'commands/publish-entity-command.json'
+    prepare-genre-snapshot-command:
+      tags:
+        - name: aggregate-type:entity
+        - name: aggregate-id-field:snapshot ID
+      contentType: application/json
+      payload:
+        $ref: 'commands/prepare-genre-snapshot-command.json'
     start-ingest-command:
       tags:
         - name: aggregate-type:ingest-document

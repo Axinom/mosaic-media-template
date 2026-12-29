@@ -39,6 +39,18 @@ export class MediaServiceMessagingSettings implements MessagingSettings {
     );
   /**
    * Defines the messaging settings for the command with message type 
+   * "PrepareGenreSnapshot" and aggregate type "entity".
+   * The aggregate ID field must contain the value of the "snapshot ID" field.
+   */
+  public static PrepareGenreSnapshot = new MediaServiceMessagingSettings(
+    'PrepareGenreSnapshot', 
+    'genre_snapshot:prepare', 
+    'entity.prepare_genre_snapshot',
+    'command',
+    'entity'
+    );
+  /**
+   * Defines the messaging settings for the command with message type 
    * "StartIngest" and aggregate type "ingest-document".
    * The aggregate ID field must contain the value of the "ingest document ID" field.
    */

@@ -1,5 +1,6 @@
 import * as CheckFinishIngestDocumentCommand from './check-finish-ingest-document-command.json';
 import * as DeleteEntityCommand from './delete-entity-command.json';
+import * as PrepareGenreSnapshotCommand from './prepare-genre-snapshot-command.json';
 import * as PublishEntityCommand from './publish-entity-command.json';
 import * as StartIngestCommand from './start-ingest-command.json';
 import * as StartIngestItemCommand from './start-ingest-item-command.json';
@@ -8,6 +9,7 @@ import * as UpdateMetadataCommand from './update-metadata-command.json';
 
 export const CheckFinishIngestDocumentCommandSchema = CheckFinishIngestDocumentCommand;
 export const DeleteEntityCommandSchema = DeleteEntityCommand;
+export const PrepareGenreSnapshotCommandSchema = PrepareGenreSnapshotCommand;
 export const PublishEntityCommandSchema = PublishEntityCommand;
 export const StartIngestCommandSchema = StartIngestCommand;
 export const StartIngestItemCommandSchema = StartIngestItemCommand;
