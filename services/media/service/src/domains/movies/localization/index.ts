@@ -1,5 +1,4 @@
 export * from './constants';
-export * from './get-movie-genre-localizations-metadata';
 export * from './get-movie-localization-entity-definitions';
 export * from './get-movie-localizations-metadata';
 export * from './localizable-movie-db-message-handlers';

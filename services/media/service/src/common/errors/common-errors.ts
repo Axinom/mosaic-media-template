@@ -41,6 +41,11 @@ export const CommonErrors = {
     message: "The snapshot with ID '%s' was not found.",
     code: 'SNAPSHOT_NOT_FOUND',
   },
+  SnapshotSourceChanged: {
+    message:
+      "The data of the snapshot with ID '%s' changed while the snapshot was prepared.",
+    code: 'SNAPSHOT_SOURCE_CHANGED',
+  },
   MediaNotFound: {
     message: "%s with ID '%s' was not found.",
     code: 'MEDIA_NOT_FOUND',

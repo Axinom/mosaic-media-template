@@ -26,7 +26,10 @@ import {
   TransactionalLogMapper,
 } from '@axinom/mosaic-transactional-inbox-outbox';
 import { VideoServiceMultiTenantMessagingSettings } from '@axinom/mosaic-video-messages';
-import { MediaServiceMessagingSettings } from 'media-messages';
+import {
+  MediaServiceMessagingSettings,
+  PrepareGenreSnapshotCommand,
+} from 'media-messages';
 import {
   getInboxPollingListenerSettings,
   getOutboxPollingListenerSettings,
@@ -115,6 +118,7 @@ import {
   VideoFailedHandler,
 } from '../ingest';
 import {
+  PrepareGenreSnapshotHandler,
   PublishEntityHandler,
   UnpublishEntityHandler,
 } from '../publishing/handlers';
@@ -168,6 +172,7 @@ export const registerMessaging = async (
     app,
     ownerPool,
     storeInboxMessage,
+    storeOutboxMessage,
     config,
     inboxLogger,
     shutdownActions,
@@ -394,6 +399,7 @@ const registerRabbitMqMessaging = async (
   app: Express,
   ownerPool: OwnerPgPool,
   storeInboxMessage: StoreInboxMessage,
+  storeOutboxMessage: StoreOutboxMessage,
   config: Config,
   inboxLogger: Logger,
   shutdownActions: ShutdownActionsMiddleware,
@@ -555,6 +561,22 @@ const registerRabbitMqMessaging = async (
     ...entityPublishEventSettings.map((settings) =>
       new RascalTransactionalConfigBuilder(settings, config).publishEvent(),
     ),
+    // Not a transactional builder: the handler calls the Localization Service
+    // and must not run inside the transactional inbox.
+    new RascalConfigBuilder(
+      MediaServiceMessagingSettings.PrepareGenreSnapshot,
+      config,
+    )
+      .sendCommand()
+      .subscribeForCommand<PrepareGenreSnapshotCommand>(
+        () =>
+          new PrepareGenreSnapshotHandler(
+            publishingProcessors,
+            ownerPool,
+            storeOutboxMessage,
+            config,
+          ),
+      ),
   ];
 
   const commonBuilders: RascalConfigBuilder[] = [

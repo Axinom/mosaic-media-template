@@ -425,6 +425,93 @@ describe('SnapshotWrapper', () => {
     });
   });
 
+  describe('validateAndSave', () => {
+    const processor = {
+      type: 'movies',
+      aggregator: async () => {
+        throw new Error('The aggregator must not be called.');
+      },
+      validationSchema: testAllowAllSchema,
+    } satisfies Partial<EntityPublishingProcessor> as unknown as EntityPublishingProcessor;
+
+    it('aggregation with a warning -> snapshot READY with the aggregated json and validation stored', async () => {
+      // Arrange
+      const json = { title: 'Some title' };
+      const warning: SnapshotValidationResult = {
+        context: 'LOCALIZATION',
+        message: 'some warning',
+        severity: 'WARNING',
+      };
+
+      // Act
+      await ctx.executeGqlSql(user, async (ct) => {
+        wrapper = new SnapshotWrapper(
+          snapshot1.id,
+          ct,
+          storeOutboxMessage,
+          ctx.config,
+        );
+        await wrapper.validateAndSave(processor, {
+          result: json,
+          validation: [warning],
+        });
+      });
+
+      // Assert
+      const validationResults = await select('snapshot_validation_results', {
+        snapshot_id: snapshot1.id,
+      }).run(ctx.ownerPool);
+      const updatedSnapshot = await selectExactlyOne('snapshots', {
+        id: snapshot1.id,
+      }).run(ctx.ownerPool);
+      expect(validationResults).toMatchObject([
+        {
+          ...warning,
+          entity_type: snapshot1.entity_type,
+          snapshot_id: snapshot1.id,
+        },
+      ]);
+      expect(updatedSnapshot).toMatchObject({
+        snapshot_state: 'READY',
+        validation_status: 'WARNINGS',
+        snapshot_json: json,
+      });
+      expect(messages).toEqual([]);
+    });
+
+    it('aggregation with an error -> snapshot INVALID', async () => {
+      // Arrange
+      const error: SnapshotValidationResult = {
+        context: 'METADATA',
+        message: 'some error',
+        severity: 'ERROR',
+      };
+
+      // Act
+      await ctx.executeGqlSql(user, async (ct) => {
+        wrapper = new SnapshotWrapper(
+          snapshot1.id,
+          ct,
+          storeOutboxMessage,
+          ctx.config,
+        );
+        await wrapper.validateAndSave(processor, {
+          result: {},
+          validation: [error],
+        });
+      });
+
+      // Assert
+      const updatedSnapshot = await selectExactlyOne('snapshots', {
+        id: snapshot1.id,
+      }).run(ctx.ownerPool);
+      expect(updatedSnapshot).toMatchObject({
+        snapshot_state: 'INVALID',
+        validation_status: 'ERRORS',
+      });
+    });
+  });
+
   describe('publish', () => {
     it.each([...PUBLISHABLE_SNAPSHOT_STATES])(
       'snapshot in publishable state %p -> message sent and snapshot updated',
