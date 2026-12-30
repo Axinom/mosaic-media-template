@@ -13752,6 +13752,11 @@ enum ErrorCodesEnum {
   """The snapshot with ID '%s' was not found."""
   SNAPSHOT_NOT_FOUND
 
+  """
+  The data of the snapshot with ID '%s' changed while the snapshot was prepared.
+  """
+  SNAPSHOT_SOURCE_CHANGED
+
   """%s with ID '%s' was not found."""
   MEDIA_NOT_FOUND
 
@@ -13762,6 +13767,9 @@ enum ErrorCodesEnum {
 
   """The %s service is not accessible. Please contact the service support."""
   SERVICE_NOT_ACCESSIBLE
+
+  """The request to the %s service timed out."""
+  SERVICE_REQUEST_TIMEOUT
 
   """
   The retrieved localizations are missing key properties. Please contact the service support.

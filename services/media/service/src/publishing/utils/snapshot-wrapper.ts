@@ -3,6 +3,7 @@ import { Logger, MosaicError } from '@axinom/mosaic-service-common';
 import { StoreOutboxMessage } from '@axinom/mosaic-transactional-inbox-outbox';
 import { PublishServiceMessagingSettings } from 'media-messages';
 import { ClientBase } from 'pg';
+import { EntityTypeEnum } from 'zapatos/custom';
 import * as db from 'zapatos/db';
 import { insert, JSONOnlyColsForTable, selectOne, update } from 'zapatos/db';
 import { CommonErrors, Config } from '../../common';
@@ -10,6 +11,7 @@ import { EntityPublishingProcessor } from '../models';
 import { commonPublishValidator } from './common-publish-validator';
 import {
   PUBLISHABLE_SNAPSHOT_STATES,
+  SnapshotAggregationResults,
   UNPUBLISHABLE_SNAPSHOT_STATES,
   UnpublishMessage,
 } from './publishing-common';
@@ -55,7 +57,26 @@ export class SnapshotWrapper {
       config,
       this.dbClient,
     );
+    await this.saveValidated(processor, aggregation, snapshot.entity_type);
+  }
 
+  /**
+   * Validates already aggregated snapshot data and stores it together with
+   * the validation results.
+   */
+  public async validateAndSave(
+    processor: EntityPublishingProcessor,
+    aggregation: SnapshotAggregationResults,
+  ): Promise<void> {
+    const { entity_type } = await this.getSnapshot();
+    await this.saveValidated(processor, aggregation, entity_type);
+  }
+
+  private async saveValidated(
+    processor: EntityPublishingProcessor,
+    aggregation: SnapshotAggregationResults,
+    entityType: EntityTypeEnum,
+  ): Promise<void> {
     const results = await commonPublishValidator(
       aggregation,
       processor.validationSchema,
@@ -65,7 +86,7 @@ export class SnapshotWrapper {
     // Ensure that snapshot references are correctly set.
     const insertableErrors = results.map((error) => ({
       snapshot_id: this.snapshotId,
-      entity_type: snapshot.entity_type,
+      entity_type: entityType,
       ...error,
     }));
 

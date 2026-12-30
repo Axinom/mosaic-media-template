@@ -1,7 +1,6 @@
 export * from './constants';
 export * from './get-episode-localizations-metadata';
 export * from './get-season-localizations-metadata';
-export * from './get-tvshow-genre-localizations-metadata';
 export * from './get-tvshow-localization-entity-definitions';
 export * from './get-tvshow-localizations-metadata';
 export * from './localizable-episode-db-message-handlers';

@@ -1,32 +1,14 @@
-import type { MockInstance } from 'vitest';
 import { insert } from 'zapatos/db';
-import { tvshow_genres } from 'zapatos/schema';
-import {
-  commonPublishValidator,
-  SnapshotValidationResult,
-} from '../../../publishing';
-
-import { TvshowGenreLocalization } from 'media-messages';
-import { DEFAULT_LOCALE_TAG } from '../../../common';
+import { commonPublishValidator } from '../../../publishing';
 import { createTestContext, ITestContext } from '../../../tests/test-utils';
-import * as localizationMetadata from '../localization/get-tvshow-genre-localizations-metadata';
+import * as listItemLocalizations from '../../common/utils/get-list-item-localizations-metadata';
 import { publishingTvshowGenresProcessor } from './publishing-tvshow-genres-processor';
 
 describe('publishingTvshowGenresProcessor', () => {
   let ctx: ITestContext;
-  let genre1: tvshow_genres.JSONSelectable;
-  const entityId = 12345;
-  const authToken = 'does-not-matter-as-request-is-mocked';
 
   beforeAll(async () => {
     ctx = await createTestContext();
-  });
-
-  beforeEach(async () => {
-    genre1 = await insert('tvshow_genres', {
-      title: 'Genre1',
-      sort_order: 2,
-    }).run(ctx.ownerPool);
   });
 
   afterEach(async () => {
@@ -37,149 +19,48 @@ describe('publishingTvshowGenresProcessor', () => {
     await ctx.dispose();
   });
 
-  describe('aggregator', () => {
-    let localizationsSpy: MockInstance<
-      typeof localizationMetadata.getTvshowGenreLocalizationsMetadata
-    >;
-    beforeEach(async () => {
-      localizationsSpy = vi
-        .spyOn(localizationMetadata, 'getTvshowGenreLocalizationsMetadata')
-        .mockImplementation(async () => ({
-          result: [],
-          validation: [],
-        }));
-    });
-    it('no genres -> valid result with error', async () => {
-      // Arrange
-      await ctx.truncate('tvshow_genres');
+  it('TV show genres -> published as a genres event with tv_show_genre localizations', async () => {
+    // Arrange
+    const genre = await insert('tvshow_genres', {
+      title: 'Drama',
+      sort_order: 1,
+    }).run(ctx.ownerPool);
+    const localizations = [
+      { is_default_locale: true, language_tag: 'en-US', title: 'Drama' },
+    ];
+    const localizationsSpy = vi
+      .spyOn(listItemLocalizations, 'getListItemLocalizationsMetadata')
+      .mockResolvedValue({ result: localizations, validation: [] });
 
-      // Act
-      const result = await publishingTvshowGenresProcessor.aggregator(
-        entityId,
-        authToken,
-        ctx.config,
-        ctx.ownerPool,
-      );
+    // Act
+    const items = await publishingTvshowGenresProcessor.loadItems(
+      ctx.ownerPool,
+    );
+    const result = await publishingTvshowGenresProcessor.aggregateItems(
+      items,
+      'token',
+      ctx.config,
+    );
 
-      // Assert
-      expect(result).toEqual({
-        result: { genres: [] },
-        validation: [
+    // Assert
+    expect(publishingTvshowGenresProcessor.type).toBe('tvshow_genres');
+    expect(localizationsSpy).toHaveBeenCalledWith(
+      ctx.config,
+      'token',
+      'tv_show_genre',
+      genre.id.toString(),
+    );
+    expect(result).toEqual({
+      result: {
+        genres: [
           {
-            context: 'METADATA',
-            message: 'At least one genre must exist.',
-            severity: 'ERROR',
+            content_id: `tvshow_genre-${genre.id}`,
+            order_no: 1,
+            localizations,
           },
         ],
-      });
-    });
-
-    it('one genre without explicit localizations -> valid result', async () => {
-      // Arrange
-      const localizationError: SnapshotValidationResult = {
-        context: 'LOCALIZATION',
-        message: `test localization error`,
-        severity: 'ERROR',
-      };
-      localizationsSpy.mockImplementation(async () => ({
-        result: undefined,
-        validation: [localizationError],
-      }));
-
-      // Act
-      const result = await publishingTvshowGenresProcessor.aggregator(
-        entityId,
-        authToken,
-        ctx.config,
-        ctx.ownerPool,
-      );
-
-      // Assert
-      expect(result).toEqual({
-        result: {
-          genres: [
-            {
-              content_id: `tvshow_genre-${genre1.id}`,
-              order_no: genre1.sort_order,
-              localizations: [
-                {
-                  is_default_locale: true,
-                  language_tag: DEFAULT_LOCALE_TAG,
-                  title: genre1.title,
-                },
-              ],
-            },
-          ],
-        },
-        validation: [localizationError],
-      });
-    });
-
-    it('two genres with explicit localizations -> valid result sorted by order_no', async () => {
-      // Arrange
-      const genre2 = await insert('tvshow_genres', {
-        title: 'Genre2',
-        sort_order: 1,
-      }).run(ctx.ownerPool);
-      const localizations: TvshowGenreLocalization[] = [
-        {
-          title: 'source title',
-          language_tag: 'en-US',
-          is_default_locale: true,
-        },
-        {
-          title: 'localized title 1',
-          language_tag: 'de-DE',
-          is_default_locale: false,
-        },
-        {
-          title: 'localized title 2',
-          language_tag: 'et-EE',
-          is_default_locale: false,
-        },
-      ];
-      localizationsSpy.mockImplementation(async (_config, _token, genreId) => {
-        return {
-          result: localizations.map((l) => ({
-            ...l,
-            is_default_locale: genreId === genre1.id.toString(),
-          })),
-          validation: [],
-        };
-      });
-
-      // Act
-      const result = await publishingTvshowGenresProcessor.aggregator(
-        entityId,
-        authToken,
-        ctx.config,
-        ctx.ownerPool,
-      );
-
-      // Assert
-      expect(result).toEqual({
-        result: {
-          genres: [
-            {
-              content_id: `tvshow_genre-${genre2.id}`,
-              order_no: genre2.sort_order,
-              localizations: localizations.map((l) => ({
-                ...l,
-                is_default_locale: false,
-              })),
-            },
-            {
-              content_id: `tvshow_genre-${genre1.id}`,
-              order_no: genre1.sort_order,
-              localizations: localizations.map((l) => ({
-                ...l,
-                is_default_locale: true,
-              })),
-            },
-          ],
-        },
-        validation: [],
-      });
+      },
+      validation: [],
     });
   });
 

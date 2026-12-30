@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "prepare_genre_snapshot_command",
+  "description": "Command to prepare a genre list snapshot, which requires calls to the Localization Service, outside of the transactional inbox.",
+  "additionalProperties": false,
+  "required": ["snapshot_id", "publish_options"],
+  "properties": {
+    "snapshot_id": {
+      "type": "integer",
+      "description": "ID of the genre list snapshot to prepare."
+    },
+    "publish_options": {
+      "$ref": "./commands-common.json#/definitions/publish_options"
+    }
+  }
+}

@@ -8,10 +8,17 @@ import {
   StoreOutboxMessage,
   TypedTransactionalMessage,
 } from '@axinom/mosaic-transactional-inbox-outbox';
+import { randomUUID } from 'crypto';
 
-import { PublishEntityCommand } from 'media-messages';
-import { all, insert, select, update } from 'zapatos/db';
-import { movies } from 'zapatos/schema';
+import {
+  MediaServiceMessagingSettings,
+  PublishEntityCommand,
+  PublishServiceMessagingSettings,
+} from 'media-messages';
+import { all, insert, select, selectExactlyOne, update } from 'zapatos/db';
+import { movies, snapshots } from 'zapatos/schema';
+import * as listItemLocalizations from '../../domains/common/utils/get-list-item-localizations-metadata';
+import { publishingMovieGenresProcessor } from '../../domains/movies/handlers/publishing-movie-genres-processor';
 import { mockPublishingProcessor } from '../../tests/ingest/mock-publish-processor';
 import {
   createTestContext,
@@ -469,6 +476,123 @@ describe('PublishEntityCommandHandler', () => {
       ]);
       expect(snapshotValidation).toEqual([]);
       expect(messages).toEqual([]);
+    });
+  });
+
+  describe('genre list snapshot', () => {
+    const authToken =
+      'some token value which is not used because we are substituting getPgSettings method and using a stub user';
+    let snapshot: snapshots.JSONSelectable;
+
+    const createListSnapshot = async (
+      values: Partial<snapshots.Insertable> = {},
+    ): Promise<snapshots.JSONSelectable> =>
+      insert('snapshots', {
+        entity_id: 0,
+        entity_type: 'MOVIE_GENRE',
+        publish_id: 'movie_genre-0',
+        job_id: randomUUID(),
+        snapshot_no: 1,
+        is_list_snapshot: true,
+        ...values,
+      }).run(ctx.ownerPool);
+
+    const publishSnapshot = async (
+      snapshotId: number,
+      config = ctx.config,
+    ): Promise<void> =>
+      ctx.executeOwnerSql(user, async (txn) =>
+        new PublishEntityHandler(
+          [mockPublishingProcessor, publishingMovieGenresProcessor],
+          storeOutboxMessage,
+          config,
+        ).handleMessage(
+          createMessage({
+            table_name: 'snapshots',
+            entity_id: snapshotId,
+            publish_options: { action: 'PUBLISH_NOW' },
+          }),
+          txn,
+        ),
+      );
+
+    const getSnapshotState = async (id: number): Promise<string> =>
+      (await selectExactlyOne('snapshots', { id }).run(ctx.ownerPool))
+        .snapshot_state;
+
+    beforeEach(async () => {
+      await insert('movie_genres', { title: 'Drama', sort_order: 1 }).run(
+        ctx.ownerPool,
+      );
+      snapshot = await createListSnapshot();
+      vi.spyOn(
+        listItemLocalizations,
+        'getListItemLocalizationsMetadata',
+      ).mockRejectedValue(
+        new Error('The Localization Service must not be called.'),
+      );
+    });
+
+    afterEach(async () => {
+      vi.restoreAllMocks();
+      await ctx.truncate('movie_genres');
+    });
+
+    it('localization enabled -> preparation command stored and snapshot left in INITIALIZATION', async () => {
+      // Act
+      await publishSnapshot(snapshot.id);
+
+      // Assert
+      expect(messages).toEqual([
+        {
+          messageType:
+            MediaServiceMessagingSettings.PrepareGenreSnapshot.messageType,
+          payload: {
+            snapshot_id: snapshot.id,
+            publish_options: { action: 'PUBLISH_NOW' },
+          },
+          envelopeOverrides: { auth_token: authToken },
+          options: undefined,
+        },
+      ]);
+      expect(await getSnapshotState(snapshot.id)).toBe('INITIALIZATION');
+    });
+
+    it('localization disabled -> snapshot prepared and published in the same message', async () => {
+      // Act
+      await publishSnapshot(snapshot.id, {
+        ...ctx.config,
+        isLocalizationEnabled: false,
+      });
+
+      // Assert
+      expect(messages).toMatchObject([
+        {
+          messageType:
+            PublishServiceMessagingSettings.MovieGenresPublished.messageType,
+        },
+      ]);
+      expect(await getSnapshotState(snapshot.id)).toBe('PUBLISHED');
+    });
+
+    it('snapshot already prepared -> published without preparation command', async () => {
+      // Arrange
+      const readySnapshot = await createListSnapshot({
+        snapshot_state: 'READY',
+        snapshot_json: { genres: [] },
+      });
+
+      // Act
+      await publishSnapshot(readySnapshot.id);
+
+      // Assert
+      expect(messages).toMatchObject([
+        {
+          messageType:
+            PublishServiceMessagingSettings.MovieGenresPublished.messageType,
+        },
+      ]);
+      expect(await getSnapshotState(readySnapshot.id)).toBe('PUBLISHED');
     });
   });
 });

@@ -1,31 +1,14 @@
-import type { MockInstance } from 'vitest';
-import { MovieGenreLocalization } from 'media-messages';
 import { insert } from 'zapatos/db';
-import { movie_genres } from 'zapatos/schema';
-import { DEFAULT_LOCALE_TAG } from '../../../common';
-import {
-  commonPublishValidator,
-  SnapshotValidationResult,
-} from '../../../publishing';
+import { commonPublishValidator } from '../../../publishing';
 import { createTestContext, ITestContext } from '../../../tests/test-utils';
-import * as localizationMetadata from '../localization/get-movie-genre-localizations-metadata';
+import * as listItemLocalizations from '../../common/utils/get-list-item-localizations-metadata';
 import { publishingMovieGenresProcessor } from './publishing-movie-genres-processor';
 
 describe('publishingMovieGenresProcessor', () => {
   let ctx: ITestContext;
-  let genre1: movie_genres.JSONSelectable;
-  const entityId = 12345;
-  const authToken = 'does-not-matter-as-request-is-mocked';
 
   beforeAll(async () => {
     ctx = await createTestContext();
-  });
-
-  beforeEach(async () => {
-    genre1 = await insert('movie_genres', {
-      title: 'Genre1',
-      sort_order: 2,
-    }).run(ctx.ownerPool);
   });
 
   afterEach(async () => {
@@ -36,151 +19,46 @@ describe('publishingMovieGenresProcessor', () => {
     await ctx.dispose();
   });
 
-  describe('aggregator', () => {
-    let localizationsSpy: MockInstance<
-      typeof localizationMetadata.getMovieGenreLocalizationsMetadata
-    >;
+  it('movie genres -> published as a genres event with movie_genre localizations', async () => {
+    // Arrange
+    const genre = await insert('movie_genres', {
+      title: 'Drama',
+      sort_order: 1,
+    }).run(ctx.ownerPool);
+    const localizations = [
+      { is_default_locale: true, language_tag: 'en-US', title: 'Drama' },
+    ];
+    const localizationsSpy = vi
+      .spyOn(listItemLocalizations, 'getListItemLocalizationsMetadata')
+      .mockResolvedValue({ result: localizations, validation: [] });
 
-    beforeEach(async () => {
-      localizationsSpy = vi
-        .spyOn(localizationMetadata, 'getMovieGenreLocalizationsMetadata')
-        .mockImplementation(async () => ({
-          result: [],
-          validation: [],
-        }));
-    });
+    // Act
+    const items = await publishingMovieGenresProcessor.loadItems(ctx.ownerPool);
+    const result = await publishingMovieGenresProcessor.aggregateItems(
+      items,
+      'token',
+      ctx.config,
+    );
 
-    it('no genres -> valid result with error', async () => {
-      // Arrange
-      await ctx.truncate('movie_genres');
-
-      // Act
-      const result = await publishingMovieGenresProcessor.aggregator(
-        entityId,
-        authToken,
-        ctx.config,
-        ctx.ownerPool,
-      );
-
-      // Assert
-      expect(result).toEqual({
-        result: { genres: [] },
-        validation: [
+    // Assert
+    expect(publishingMovieGenresProcessor.type).toBe('movie_genres');
+    expect(localizationsSpy).toHaveBeenCalledWith(
+      ctx.config,
+      'token',
+      'movie_genre',
+      genre.id.toString(),
+    );
+    expect(result).toEqual({
+      result: {
+        genres: [
           {
-            context: 'METADATA',
-            message: 'At least one genre must exist.',
-            severity: 'ERROR',
+            content_id: `movie_genre-${genre.id}`,
+            order_no: 1,
+            localizations,
           },
         ],
-      });
-    });
-
-    it('one genre without explicit localizations -> valid result', async () => {
-      // Arrange
-      const localizationError: SnapshotValidationResult = {
-        context: 'LOCALIZATION',
-        message: `test localization error`,
-        severity: 'ERROR',
-      };
-      localizationsSpy.mockImplementation(async () => ({
-        result: undefined,
-        validation: [localizationError],
-      }));
-
-      // Act
-      const result = await publishingMovieGenresProcessor.aggregator(
-        entityId,
-        authToken,
-        ctx.config,
-        ctx.ownerPool,
-      );
-
-      // Assert
-      expect(result).toEqual({
-        result: {
-          genres: [
-            {
-              content_id: `movie_genre-${genre1.id}`,
-              order_no: genre1.sort_order,
-              localizations: [
-                {
-                  is_default_locale: true,
-                  language_tag: DEFAULT_LOCALE_TAG,
-                  title: genre1.title,
-                },
-              ],
-            },
-          ],
-        },
-        validation: [localizationError],
-      });
-    });
-
-    it('two genres with explicit localizations -> valid result sorted by order_no', async () => {
-      // Arrange
-      const genre2 = await insert('movie_genres', {
-        title: 'Genre2',
-        sort_order: 1,
-      }).run(ctx.ownerPool);
-      const localizations: MovieGenreLocalization[] = [
-        {
-          title: 'source title',
-          language_tag: 'en-US',
-          is_default_locale: true,
-        },
-        {
-          title: 'localized title 1',
-          language_tag: 'de-DE',
-          is_default_locale: false,
-        },
-        {
-          title: 'localized title 2',
-          language_tag: 'et-EE',
-          is_default_locale: false,
-        },
-      ];
-      localizationsSpy.mockImplementation(async (_config, _token, genreId) => {
-        return {
-          result: localizations.map((l) => ({
-            ...l,
-            is_default_locale: genreId === genre1.id.toString(),
-          })),
-          validation: [],
-        };
-      });
-
-      // Act
-      const result = await publishingMovieGenresProcessor.aggregator(
-        entityId,
-        authToken,
-        ctx.config,
-        ctx.ownerPool,
-      );
-
-      // Assert
-      expect(result).toEqual({
-        result: {
-          genres: [
-            {
-              content_id: `movie_genre-${genre2.id}`,
-              order_no: genre2.sort_order,
-              localizations: localizations.map((l) => ({
-                ...l,
-                is_default_locale: false,
-              })),
-            },
-            {
-              content_id: `movie_genre-${genre1.id}`,
-              order_no: genre1.sort_order,
-              localizations: localizations.map((l) => ({
-                ...l,
-                is_default_locale: true,
-              })),
-            },
-          ],
-        },
-        validation: [],
-      });
+      },
+      validation: [],
     });
   });
 

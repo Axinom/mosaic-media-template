@@ -7,6 +7,7 @@ import {
 import { singularize } from 'graphile-build';
 import {
   MediaServiceMessagingSettings,
+  PrepareGenreSnapshotCommand,
   PublishEntityCommand,
 } from 'media-messages';
 import { ClientBase } from 'pg';
@@ -16,7 +17,10 @@ import { snapshots, Table } from 'zapatos/schema';
 import { Config } from '../../common';
 import { publishHandlerPermissions } from '../../domains/publishing-definition';
 import { MediaGuardedTransactionalInboxMessageHandler } from '../../messaging/transactional-outbox-inbox/media-guard-transactional-message-handler';
-import { EntityPublishingProcessor } from '../models';
+import {
+  EntityPublishingProcessor,
+  isGenrePublishingProcessor,
+} from '../models';
 import {
   buildEntityTableName,
   createSnapshotWithRelation,
@@ -76,6 +80,26 @@ export class PublishEntityHandler extends MediaGuardedTransactionalInboxMessageH
         details: { payload },
       });
       await this.setErrorState(snapshot.id, ownerClient);
+      return;
+    }
+
+    if (
+      isGenrePublishingProcessor(processor) &&
+      this.config.isLocalizationEnabled &&
+      snapshot.snapshot_state === 'INITIALIZATION'
+    ) {
+      // Localizing the list calls the Localization Service for every item, so
+      // it is done outside of this inbox transaction.
+      await this.storeOutboxMessage<PrepareGenreSnapshotCommand>(
+        snapshot.id.toString(),
+        MediaServiceMessagingSettings.PrepareGenreSnapshot,
+        {
+          snapshot_id: snapshot.id,
+          publish_options: payload.publish_options,
+        },
+        ownerClient,
+        { envelopeOverrides: { auth_token: metadata.authToken } },
+      );
       return;
     }
 
