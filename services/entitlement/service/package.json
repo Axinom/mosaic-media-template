@@ -12,7 +12,7 @@
   ],
   "main": "dist/index.js",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.22.2"
   },
   "scripts": {
     "clean": "rimraf dist",
@@ -75,7 +75,7 @@
     "node-cron": "^4.1.0",
     "node-fetch": "^2.6.11",
     "pg": "^8.11.0",
-    "pg-transactional-outbox": "^0.5.7",
+    "pg-transactional-outbox": "^0.6.7",
     "pluralize": "^7.0.0",
     "postgraphile": "4.13.0",
     "postgraphile-plugin-atomic-mutations": "^1.0.4",
@@ -83,7 +83,7 @@
     "tar-stream": "^3.1.7",
     "typescript": "^5.8.0",
     "url-join": "^4.0.1",
-    "uuid": "^8.3.2",
+    "uuid": "^14.0.1",
     "yup": "^0.32.11",
     "zapatos": "^3.6.0"
   },
@@ -101,7 +101,6 @@
     "@types/pluralize": "^0.0.29",
     "@types/rascal": "^10.0.6",
     "@types/tar-stream": "^3.1.4",
-    "@types/uuid": "^8.3.4",
     "@types/verror": "^1.10.6",
     "@vitest/coverage-v8": "^4.1.10",
     "@vitest/ui": "^4.1.10",

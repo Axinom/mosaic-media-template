@@ -1,6 +1,6 @@
 ---
 name: fix-vulnerabilities
-description: Scan for and fix vulnerable npm dependencies in this Yarn Berry monorepo by updating the yarn.lock file. Use when user asks to fix vulnerabilities, run security audit, or update vulnerable dependencies.
+description: Scan for and fix vulnerable npm dependencies in this Yarn Berry monorepo by updating the yarn.lock file, and keep the Docker Node base image current. Use when user asks to fix vulnerabilities, run security audit, or update vulnerable dependencies.
 allowed-tools: Bash(yarn:*), Bash(npm:*), Bash(grep:*), Bash(gh:*), Bash(python3:*), Read, Edit, Write, Glob, Grep, AskUserQuestion
 ---
 
@@ -27,13 +27,13 @@ The goal is to minimize resolutions and return to normal dependency resolution w
 
 ### 2. Update Axinom Mosaic packages first
 
-Before scanning, update all `@axinom/mosaic-*` dependencies to the latest released versions. This is the primary way to get upstream fixes from Mosaic:
+Before scanning, update all `@axinom/mosaic-*` dependencies to the currently available pre-release versions. This is the primary way to get upstream fixes from Mosaic:
 
 ```bash
-yarn util:update-mosaic-packages latest
+yarn util:update-mosaic-packages
 ```
 
-This script updates all `@axinom/mosaic-*` packages across all workspaces and regenerates `yarn.lock`.
+This script updates all `@axinom/mosaic-*` packages across all workspaces to the `prerelease` dist-tag (the default) and regenerates `yarn.lock`. Do **not** pass `latest`: moving to `latest` is done by SE when a service is actually released, and `latest` is usually older than the pre-releases `dev` already uses, so it would downgrade them.
 
 ### 3. Fetch open Dependabot alerts
 
@@ -135,6 +135,25 @@ Examples of what to look for:
 If the parent has been updated, delete the parent's lockfile entry (or update it as a direct dependency) rather than adding a resolution for the transitive package.
 
 **When a package uses `npm:latest` as its version selector** (e.g., `"node-gyp@npm:latest"` in the lockfile), deleting that entry and running `yarn install` will resolve to whatever is currently "latest" on the registry. This is safe and often the right move when the latest version of that package has fixed its vulnerable transitive deps.
+
+### 6b. Update the Docker base image
+
+The root `Dockerfile` pins the Node base image as `<version>-alpine@sha256:<digest>` in both `FROM` lines (e.g. `node:22.23.5-alpine@sha256:1314…`). The Secure Dependency Management Policy (AX-IS-P021) requires base images to be referenced by immutable digest and updated through reviewed PRs on a regular schedule, never implicitly on rebuild. This sweep is that schedule: Dependabot version updates are deliberately off (they only add noise), and Dependabot raises no alerts for images, so this step is the only thing that keeps the image current. Run it on every sweep. The digest pins the exact Alpine version; the tag only names the Node version (same format as the other Axinom repos).
+
+1. Find the current pin with `grep -n '^FROM node:' Dockerfile`, then list the tags for the same Node major and their publish dates:
+
+   ```bash
+   curl -s "https://hub.docker.com/v2/repositories/library/node/tags?page_size=100&name=<major>.&ordering=last_updated" \
+     | python3 -c "import json,sys; [print(r['name'], r['last_updated'][:10]) for r in json.load(sys.stdin)['results'] if r['name'].endswith('-alpine')]"
+   ```
+
+2. **Apply the same 7-day age rule as for npm**: only take a tag or digest published at least 7 days ago. If the newest one is younger, keep the current pin and note in the report when it clears. A security release may skip the delay after review (P021).
+3. Check whether the new Node release is a security release (`curl -s https://nodejs.org/dist/index.json`, the `security` field) and mention it in the PR either way.
+4. Resolve the multi-arch index digest of the chosen tag (`docker buildx imagetools inspect node:<version>-alpine`, the top-level `Digest:`), and update both `FROM` lines to `node:<version>-alpine@<digest>`. Do this even when the Node version is unchanged: the official image re-pushes the same tag with Alpine package fixes, so a new digest for the current tag is an OS security update. Check that no workflow under `.github/workflows` pins the old image too.
+5. Smoke-test the image: `docker run --rm node:<version>-alpine@<digest> sh -c 'node -v; cat /etc/alpine-release'`. If the Alpine version changed, say so in the PR (musl/OpenSSL can change behavior).
+6. Keep the repo's documented Node minimum consistent: if a dependency now requires a newer Node (check `engines` of updated packages such as `node-gyp`), update `README.md` and the services' `engines.node` to match.
+
+PR CI does not build the service image (images are built by the nightly `build-service.yml` and the deploy workflows), so state in the PR that the image change was only smoke-tested.
 
 ### 7. Validate and verify
 
@@ -252,4 +271,5 @@ This documentation enables step 1 to check whether resolutions can be removed.
 - Manually dismiss Dependabot alerts for fixed vulnerabilities (Dependabot does this automatically)
 - Dismiss a Dependabot alert when the user chose **Defer** or **Wait for upstream** — only **Ignore** dismisses; the others keep the alert open
 - Reference Dependabot alert IDs (`#123`) in `RESOLUTIONS.md` — they're only meaningful with repo Dependabot access; use package name + CVE/GHSA + description instead
+- Reference the Docker base image without a digest, or by a floating tag (`node:22-alpine`, `node:lts`): AX-IS-P021 requires `FROM <image>:<version>@sha256:<digest>`, updated through reviewed PRs (step 6b)
 - Delete lockfile entries by hardcoded line numbers — match the exact header string (an off-by-one merges adjacent entries and corrupts the lockfile)
