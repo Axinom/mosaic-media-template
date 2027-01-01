@@ -10,8 +10,22 @@ export type SnapshotData = NonNullable<
 
 export interface PublishingSnapshotExplorerProps extends Omit<
   NavigationExplorerProps<SnapshotData>,
-  'columns' | 'dataProvider' | 'filterOptions' | 'bulkActions'
+  | 'columns'
+  | 'dataProvider'
+  | 'filterOptions'
+  | 'bulkActions'
+  | 'onCreateAction'
 > {
+  /**
+   * Either a location to navigate to, or a function that creates a snapshot.
+   * While a returned promise is pending, further clicks on "New" are ignored.
+   */
+  onCreateAction?:
+    | Exclude<
+        NavigationExplorerProps<SnapshotData>['onCreateAction'],
+        () => void
+      >
+    | (() => void | Promise<void>);
   entityType: EntityType;
   entityId?: number;
 }
